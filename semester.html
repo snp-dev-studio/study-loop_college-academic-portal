@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select Semester — Study-Loop</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Poppins',sans-serif;
+  min-height:100vh;
+  background:linear-gradient(160deg,#e8f4fd 0%,#f0f6ff 50%,#eef9f4 100%);
+  padding:20px;
+}
+
+/* Header */
+.page-header{
+  text-align:center;padding:28px 20px 20px;
+  animation:fadeDown 0.6s ease both;
+}
+.page-header h1{font-size:2rem;font-weight:800;color:#1e293b;margin-bottom:6px;}
+.dept-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:#fff;border-radius:50px;
+  padding:6px 18px;font-size:0.85rem;font-weight:600;color:#1a56db;
+  box-shadow:0 2px 12px rgba(0,0,0,0.08);margin-top:10px;
+  border:1.5px solid rgba(26,86,219,0.15);
+}
+
+/* Grid */
+.sem-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:16px;
+  max-width:900px;margin:24px auto 0;
+  padding-bottom:30px;
+  animation:fadeUp 0.7s ease both;
+}
+
+/* Semester Card */
+.sem-card{
+  background:#fff;border-radius:20px;
+  padding:28px 20px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.07);
+  border:2px solid transparent;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.sem-card:hover{
+  transform:translateY(-6px) scale(1.03);
+  box-shadow:0 16px 40px rgba(26,86,219,0.16);
+  border-color:#1a56db;
+  background:linear-gradient(135deg,#eff6ff,#fff);
+}
+.sem-card:active{transform:scale(0.97);}
+
+.sem-icon{
+  width:56px;height:56px;border-radius:16px;
+  background:linear-gradient(135deg,#1a56db,#3b82f6);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;color:#fff;margin:0 auto 14px;
+  box-shadow:0 4px 14px rgba(26,86,219,0.25);
+  transition:transform 0.3s;
+}
+.sem-card:hover .sem-icon{transform:scale(1.1) rotate(-5deg);}
+
+.sem-num{
+  font-size:1.05rem;font-weight:700;color:#1e293b;
+  margin-bottom:4px;
+}
+.sem-sub{font-size:0.75rem;color:#94a3b8;font-weight:500;}
+
+/* Ordinal colors */
+.sem-card:nth-child(1) .sem-icon{background:linear-gradient(135deg,#1a56db,#3b82f6);}
+.sem-card:nth-child(2) .sem-icon{background:linear-gradient(135deg,#7c3aed,#a855f7);}
+.sem-card:nth-child(3) .sem-icon{background:linear-gradient(135deg,#0891b2,#06b6d4);}
+.sem-card:nth-child(4) .sem-icon{background:linear-gradient(135deg,#16a34a,#22c55e);}
+.sem-card:nth-child(5) .sem-icon{background:linear-gradient(135deg,#d97706,#f59e0b);}
+.sem-card:nth-child(6) .sem-icon{background:linear-gradient(135deg,#dc2626,#ef4444);}
+.sem-card:nth-child(7) .sem-icon{background:linear-gradient(135deg,#0f766e,#14b8a6);}
+.sem-card:nth-child(8) .sem-icon{background:linear-gradient(135deg,#9333ea,#d946ef);}
+
+/* Back button */
+.back-btn{
+  display:flex;align-items:center;gap:8px;
+  background:none;border:none;cursor:pointer;
+  font-size:0.92rem;font-weight:600;color:#64748b;
+  font-family:'Poppins',sans-serif;
+  padding:8px 4px;margin:0 auto 4px;
+  max-width:900px;
+  transition:color 0.2s;
+}
+.back-btn:hover{color:#1a56db;}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+@media(max-width:600px){
+  .page-header h1{font-size:1.5rem;}
+  .sem-grid{grid-template-columns:repeat(2,1fr);gap:12px;}
+  .sem-card{padding:22px 12px;}
+}
+</style>
+</head>
+<body>
+
+<div style="max-width:900px;margin:0 auto;">
+  <button class="back-btn" onclick="window.location.href='department.html'">
+    <i class="fas fa-arrow-left"></i> Back to Departments
+  </button>
+</div>
+
+<!-- Header -->
+<div class="page-header">
+  <h1>Select Semester 🎓</h1>
+  <div class="dept-badge">
+    <i class="fas fa-university"></i>
+    <span id="deptName">Loading...</span>
+  </div>
+</div>
+
+<!-- Semester Grid -->
+<div class="sem-grid">
+  <div class="sem-card" onclick="selectSem('Semester_1','1st Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">1st Semester</div>
+    <div class="sem-sub">Foundation Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_2','2nd Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">2nd Semester</div>
+    <div class="sem-sub">Foundation Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_3','3rd Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">3rd Semester</div>
+    <div class="sem-sub">Second Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_4','4th Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">4th Semester</div>
+    <div class="sem-sub">Second Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_5','5th Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">5th Semester</div>
+    <div class="sem-sub">Third Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_6','6th Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">6th Semester</div>
+    <div class="sem-sub">Third Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_7','7th Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">7th Semester</div>
+    <div class="sem-sub">Final Year</div>
+  </div>
+  <div class="sem-card" onclick="selectSem('Semester_8','8th Semester')">
+    <div class="sem-icon"><i class="fas fa-book-open"></i></div>
+    <div class="sem-num">8th Semester</div>
+    <div class="sem-sub">Final Year</div>
+  </div>
+</div>
+
+<script>
+// Show selected department name
+const course = sessionStorage.getItem('edu_course') || localStorage.getItem('edu_course') || 'Department';
+document.getElementById('deptName').textContent = 'Department: ' + course;
+
+function selectSem(semKey, semLabel) {
+  sessionStorage.setItem('edu_semester', semKey);
+  localStorage.setItem('edu_semester', semKey);
+  // Toast feedback
+  const d = document.createElement('div');
+  d.textContent = semLabel + ' selected!';
+  d.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#1a56db;color:#fff;padding:12px 28px;border-radius:50px;font-size:0.9rem;font-weight:600;z-index:9999;box-shadow:0 4px 20px rgba(26,86,219,0.4);';
+  document.body.appendChild(d);
+  setTimeout(() => { window.location.href = 'login.html'; }, 900);
+}
+</script>
+
+</body>
+</html>

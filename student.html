@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Student Dashboard — Study-Loop</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a56db;--primary-dark:#1341b0;--primary-light:#e8f0fe;
+  --accent:#f97316;--green:#16a34a;--green-light:#dcfce7;
+  --red:#dc2626;--red-light:#fee2e2;--yellow:#d97706;--yellow-light:#fef3c7;
+  --sidebar-bg:#0f172a;--sidebar-active:#1a56db;--sidebar-text:#94a3b8;
+  --header-bg:#ffffff;--body-bg:#f1f5f9;--card-bg:#ffffff;
+  --text:#1e293b;--text-gray:#64748b;--text-light:#94a3b8;
+  --border:#e2e8f0;--radius:12px;
+  --shadow:0 1px 8px rgba(0,0,0,0.07);--shadow-md:0 4px 20px rgba(0,0,0,0.10);
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--body-bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.sidebar{position:fixed;top:0;left:-260px;width:260px;height:100vh;background:var(--sidebar-bg);z-index:1000;display:flex;flex-direction:column;transition:left 0.3s cubic-bezier(.4,0,.2,1);box-shadow:4px 0 24px rgba(0,0,0,0.18)}
+.sidebar.open{left:0}
+.sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.07)}
+.sidebar-brand{display:flex;align-items:center;gap:10px}
+.sidebar-logo{width:36px;height:36px;border-radius:10px;object-fit:contain;background:#1e293b}
+.sidebar-brand-text{font-family:'Poppins',sans-serif;font-weight:700;font-size:0.95rem;color:#fff;line-height:1.2}
+.sidebar-brand-sub{font-size:0.72rem;color:var(--sidebar-text);font-weight:400}
+.sidebar-close{background:none;border:none;color:var(--sidebar-text);cursor:pointer;font-size:1.3rem;padding:4px;border-radius:6px;transition:color 0.2s,background 0.2s}
+.sidebar-close:hover{color:#fff;background:rgba(255,255,255,0.08)}
+nav.sidebar-nav{padding:16px 12px;flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:13px;padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--sidebar-text);font-size:0.92rem;font-weight:500;transition:background 0.2s,color 0.2s;margin-bottom:4px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff}
+.nav-item.active{background:var(--sidebar-active);color:#fff;font-weight:600}
+.nav-icon{font-size:1.05rem;min-width:20px;text-align:center}
+.sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;gap:6px}
+.footer-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:10px;border:none;font-size:0.9rem;font-weight:500;cursor:pointer;transition:background 0.2s;font-family:inherit}
+.switch-btn{background:rgba(99,102,241,0.12);color:#a5b4fc}
+.switch-btn:hover{background:rgba(99,102,241,0.22)}
+.logout-btn{background:rgba(220,38,38,0.12);color:#f87171}
+.logout-btn:hover{background:rgba(220,38,38,0.22)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.overlay.show{opacity:1;pointer-events:all}
+.topbar{position:sticky;top:0;z-index:100;background:var(--header-bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:58px;box-shadow:var(--shadow)}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.hamburger{background:none;border:none;cursor:pointer;padding:6px;border-radius:8px;display:flex;flex-direction:column;gap:5px;transition:background 0.2s}
+.hamburger:hover{background:var(--primary-light)}
+.hamburger span{display:block;width:22px;height:2.5px;background:var(--text);border-radius:2px}
+.topbar-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;color:var(--text)}
+.user-badge{display:flex;align-items:center;gap:7px;background:var(--primary-light);border-radius:20px;padding:5px 12px 5px 8px;font-size:0.82rem;color:var(--primary);font-weight:600}
+.user-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.main{padding:20px 16px 40px;max-width:960px;margin:0 auto}
+.section{display:none;animation:fadeIn 0.35s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.stat-card{background:var(--card-bg);border-radius:var(--radius);padding:18px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+.stat-icon.blue{background:#dbeafe}
+.stat-icon.green{background:var(--green-light)}
+.stat-num{font-family:'Poppins',sans-serif;font-size:1.55rem;font-weight:800;color:var(--text)}
+.stat-label{font-size:0.78rem;color:var(--text-gray);margin-top:1px}
+.widget{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.widget-header{display:flex;align-items:center;gap:9px;padding:14px 16px 12px;border-bottom:1px solid var(--border);font-weight:600;font-size:0.92rem;color:var(--text)}
+.widget-body{padding:14px 16px}
+.empty-msg{text-align:center;color:var(--text-light);font-size:0.88rem;padding:20px 0}
+.deadline-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.deadline-item:last-child{border-bottom:none}
+.deadline-info strong{font-size:0.9rem;display:block}
+.deadline-info span{font-size:0.78rem;color:var(--text-gray)}
+.deadline-date{font-size:0.82rem;font-weight:600;color:var(--accent);white-space:nowrap}
+.page-title{font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:16px;color:var(--text)}
+.assignment-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;margin-bottom:14px;border-left:4px solid var(--primary);transition:box-shadow 0.2s,transform 0.2s}
+.assignment-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.assignment-card.overdue{border-left-color:var(--red)}
+.asgn-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px}
+.asgn-desc{font-size:0.85rem;color:var(--text-gray);margin-bottom:10px;line-height:1.5}
+.asgn-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.tag{display:inline-flex;align-items:center;gap:5px;background:var(--primary-light);color:var(--primary);font-size:0.75rem;font-weight:600;border-radius:20px;padding:3px 10px}
+.tag.due{background:var(--yellow-light);color:var(--yellow)}
+.tag.overdue{background:var(--red-light);color:var(--red)}
+.asgn-file{font-size:0.8rem;color:var(--primary);margin-bottom:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.asgn-comment{font-size:0.82rem;color:var(--text-gray);font-style:italic;margin-bottom:12px}
+.asgn-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.status-pill{font-size:0.75rem;font-weight:600;border-radius:20px;padding:3px 12px}
+.status-pill.pending{background:var(--red-light);color:var(--red)}
+.status-pill.submitted{background:var(--green-light);color:var(--green)}
+.btn-submit{display:inline-flex;align-items:center;gap:7px;background:var(--primary);color:#fff;border:none;cursor:pointer;padding:9px 20px;border-radius:20px;font-size:0.85rem;font-weight:600;transition:background 0.2s,transform 0.15s;font-family:inherit}
+.btn-submit:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn-submit:disabled{background:#94a3b8;cursor:not-allowed;transform:none}
+/* SUBMISSIONS TABLE — 6 columns (file column removed) */
+.table-wrap{overflow-x:auto;border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:0.85rem;min-width:540px}
+thead tr{background:var(--primary-light)}
+th{padding:11px 14px;text-align:left;font-weight:600;color:var(--primary);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+.pill{border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:600;display:inline-block}
+.pill.submitted{background:var(--green-light);color:var(--green)}
+.pill.pending{background:var(--red-light);color:var(--red)}
+.pill.reviewed{background:var(--primary-light);color:var(--primary)}
+.announce-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;border-left:4px solid var(--accent)}
+.announce-title{font-weight:700;font-size:0.95rem;margin-bottom:4px}
+.announce-meta{font-size:0.78rem;color:var(--text-gray);margin-bottom:8px}
+.announce-comment{font-size:0.82rem;color:var(--text-gray);margin-bottom:10px}
+.announce-comment a{color:var(--primary);text-decoration:underline}
+.btn-download{display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:#fff;border:none;cursor:pointer;padding:7px 16px;border-radius:20px;font-size:0.8rem;font-weight:600;transition:background 0.2s;font-family:inherit;text-decoration:none}
+.btn-download:hover{background:var(--primary-dark)}
+.review-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;border-left:4px solid var(--green)}
+.review-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.review-title{font-weight:700;font-size:0.95rem}
+.marks-badge{background:var(--primary);color:#fff;border-radius:20px;padding:3px 12px;font-size:0.8rem;font-weight:700}
+.review-meta{font-size:0.78rem;color:var(--text-gray);margin-bottom:6px}
+.review-feedback{font-size:0.85rem;color:var(--text);line-height:1.55}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,0.25);max-height:90vh;overflow-y:auto;animation:modalIn 0.25s ease}
+@keyframes modalIn{from{transform:scale(0.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem}
+.modal-subtitle{font-size:0.8rem;color:var(--text-gray);margin-top:2px}
+.modal-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text-gray);border-radius:6px;padding:4px;transition:color 0.2s}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{margin-bottom:12px}
+label{display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--text)}
+input[type=text],input[type=email],input[type=tel],textarea{width:100%;border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;font-size:0.88rem;font-family:inherit;color:var(--text);outline:none;transition:border 0.2s;background:#fff}
+input:focus,textarea:focus{border-color:var(--primary)}
+textarea{resize:vertical;min-height:70px}
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:border-color 0.2s,background 0.2s;margin-bottom:12px}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone input{display:none}
+.upload-icon{font-size:1.6rem;margin-bottom:6px}
+.upload-text{font-size:0.85rem;color:var(--text-gray)}
+.upload-hint{font-size:0.75rem;color:var(--text-light);margin-top:4px}
+.selected-file{display:flex;align-items:center;gap:8px;background:var(--primary-light);border-radius:8px;padding:8px 12px;font-size:0.82rem;color:var(--primary);margin-bottom:12px}
+.btn-full{width:100%;padding:12px;border-radius:10px;border:none;background:var(--primary);color:#fff;font-family:'Poppins',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:background 0.2s,transform 0.15s}
+.btn-full:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.toast{position:fixed;bottom:24px;right:20px;background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:0.88rem;font-weight:500;z-index:9999;opacity:0;transform:translateY(12px);transition:opacity 0.3s,transform 0.3s;pointer-events:none;max-width:300px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:var(--green)}
+.toast.error{background:var(--red)}
+.upload-progress{background:#e8f0fe;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:0.82rem;color:var(--primary);display:none;text-align:center}
+.upload-progress.show{display:block}
+@media(min-width:768px){.main{padding:24px 28px 48px}.stats-row{gap:18px}}
+@media(min-width:1024px){
+  .sidebar{left:0}
+  .main{margin-left:260px;padding:28px 36px 56px;transition:margin-left 0.3s}
+  .topbar{padding-left:36px}
+  .overlay{display:none!important}
+  .sidebar-close{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <img src="logo2.jpeg" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'"/>
+      <div>
+        <div class="sidebar-brand-text">Study-Loop</div>
+        <div class="sidebar-brand-sub">Student Dashboard</div>
+      </div>
+    </div>
+    <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="showSection('dashboard',this)"><span class="nav-icon">⊞</span> Dashboard</button>
+    <button class="nav-item" onclick="showSection('assignments',this)"><span class="nav-icon">📋</span> Assignments</button>
+    <button class="nav-item" onclick="showSection('submissions',this)"><span class="nav-icon">📄</span> Submissions</button>
+    <button class="nav-item" onclick="showSection('announcements',this)"><span class="nav-icon">📢</span> Announcements</button>
+    <button class="nav-item" onclick="showSection('reviews',this)"><span class="nav-icon">💬</span> Faculty Reviews</button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="footer-btn switch-btn" onclick="switchRole()"><span>⇄</span> Switch Role</button>
+    <button class="footer-btn logout-btn" onclick="logout()"><span>🚪</span> Sign Out</button>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger" onclick="openSidebar()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="topbar-title">Student Dashboard</span>
+  </div>
+  <div class="user-badge">
+    <span class="user-dot"></span>
+    <span id="userEmailDisplay">student</span>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="sec-dashboard">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon blue">📚</div>
+        <div><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total Assignments</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">👨‍🏫</div>
+        <div><div class="stat-num" id="statFaculty">0</div><div class="stat-label">Faculties Active</div></div>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-header">📅 Upcoming Deadlines</div>
+      <div class="widget-body" id="upcomingDeadlines"><div class="empty-msg">No upcoming deadlines.</div></div>
+    </div>
+    <div class="widget">
+      <div class="widget-header">📄 Recent Submissions</div>
+      <div class="widget-body" id="recentSubmissions"><div class="empty-msg">No submissions yet.</div></div>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENTS -->
+  <div class="section" id="sec-assignments">
+    <div class="page-title">Active Assignments</div>
+    <div id="assignmentsList"><div class="empty-msg" style="text-align:center;padding:40px 0">No assignments published yet.</div></div>
+  </div>
+
+  <!-- SUBMISSIONS — file column REMOVED -->
+  <div class="section" id="sec-submissions">
+    <div class="page-title">Submission History</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>Roll No.</th>
+            <th>Assignment</th>
+            <th>Subject</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Marks</th>
+          </tr>
+        </thead>
+        <tbody id="submissionsBody">
+          <tr><td colspan="7" style="text-align:center;color:var(--text-light);padding:28px">No submissions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANNOUNCEMENTS -->
+  <div class="section" id="sec-announcements">
+    <div class="page-title">Announcements & Documents</div>
+    <div id="announcementsList"><div class="empty-msg" style="padding:40px 0;text-align:center">No announcements yet.</div></div>
+  </div>
+
+  <!-- REVIEWS -->
+  <div class="section" id="sec-reviews">
+    <div class="page-title">Faculty Reviews</div>
+    <div id="reviewsList"><div class="empty-msg" style="padding:40px 0;text-align:center">No reviews yet.</div></div>
+  </div>
+
+</main>
+
+<!-- SUBMIT MODAL -->
+<div class="modal-backdrop" id="submitModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Submit Assignment</div>
+        <div class="modal-subtitle" id="modalAssignmentName"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Student Name *</label><input type="text" id="f_name" placeholder="Your full name"/></div>
+        <div class="form-group"><label>Roll Number *</label><input type="text" id="f_roll" placeholder="Roll no"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>WhatsApp Number *</label><input type="tel" id="f_wa" placeholder="WhatsApp no"/></div>
+        <div class="form-group"><label>Email ID *</label><input type="email" id="f_email" placeholder="Email"/></div>
+      </div>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.zip" onchange="handleFileSelect(event)"/>
+        <div class="upload-icon">⬆</div>
+        <div class="upload-text">Drag & drop or click to upload</div>
+        <div class="upload-hint">PDF, PPT, DOCX, XLSX, ZIP</div>
+      </div>
+      <div class="selected-file" id="selectedFileInfo" style="display:none">
+        <span>📎</span><span id="selectedFileName"></span>
+        <span style="margin-left:auto;cursor:pointer;color:var(--red)" onclick="clearFile()">✕</span>
+      </div>
+      <div class="upload-progress" id="submitUploadProgress">⬆ Uploading file to cloud... please wait</div>
+      <div class="form-group">
+        <label>Additional Comment <span style="color:var(--text-light)">(Optional)</span></label>
+        <textarea id="f_comment" placeholder="Add a comment..."></textarea>
+      </div>
+      <button class="btn-full" id="submitBtn" onclick="submitAssignment()">Submit Assignment</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs,
+         addDoc, getDoc, doc, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCgPjxDJ8nJ7uJ4FL_YXQgw_Uu8ijewrbA",
+  authDomain: "study-loop-30abf.firebaseapp.com",
+  projectId: "study-loop-30abf",
+  storageBucket: "study-loop-30abf.firebasestorage.app",
+  messagingSenderId: "613217316243",
+  appId: "1:613217316243:web:9e397f38368ef467678c66"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+const SUPABASE_URL    = 'https://knnhdrbgfpeucuavtiwp.supabase.co';
+const SUPABASE_ANON   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtubmhkcmJnZnBldWN1YXZ0aXdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzNTQxNTgsImV4cCI6MjA4NzkzMDE1OH0.kJR8RR3OJzA_2YFtxHMuyp6ZOKz9-SqVFLU9Fa-PzH8';
+const SUPABASE_BUCKET = 'study-loop-files';
+
+const CURRENT_USER = sessionStorage.getItem('edu_current_user') || localStorage.getItem('edu_last_user') || 'student';
+const SEMESTER_ID  = sessionStorage.getItem('edu_semesterId')   || localStorage.getItem('edu_semesterId') || 'general';
+
+document.getElementById('userEmailDisplay').textContent = CURRENT_USER;
+
+// ══ ESCAPE HTML ══
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══ TOAST ══
+window.showToast = (msg, type='') => {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+};
+
+// ══ FILE UPLOAD ══
+async function uploadToSupabase(file, progressEl) {
+  if (!file) return null;
+  const fp = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (progressEl) progressEl.classList.add('show');
+  try {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${fp}`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${SUPABASE_ANON}`, 'Content-Type': file.type||'application/octet-stream', 'x-upsert': 'true' },
+      body: file
+    });
+    if (progressEl) progressEl.classList.remove('show');
+    if (res.ok) return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${fp}`;
+    const err = await res.json();
+    throw new Error(err.message || 'Upload failed');
+  } catch(e) { if (progressEl) progressEl.classList.remove('show'); throw e; }
+}
+
+// ══ SIDEBAR ══
+window.openSidebar  = () => { document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('show'); };
+window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); };
+window.switchRole   = () => window.location.href = 'role.html';
+window.logout       = () => { sessionStorage.removeItem('edu_current_user'); window.location.href = 'login.html'; };
+window.showSection  = (name, btn) => {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  closeSidebar();
+  if (name==='dashboard')     renderDashboard();
+  if (name==='assignments')   renderAssignments();
+  if (name==='submissions')   renderSubmissions();
+  if (name==='announcements') renderAnnouncements();
+  if (name==='reviews')       renderReviews();
+};
+
+// ══ DASHBOARD ══
+async function renderDashboard() {
+  try {
+    const asgnSnap = await getDocs(query(collection(db,'assignments'),
+      where('published','==',true), where('semesterId','==',SEMESTER_ID)));
+    const assignments = asgnSnap.docs.map(d => ({ docId:d.id, ...d.data() }));
+    const mySubmissions = getMySubmissions();
+    const submittedIds = mySubmissions.map(s => s.assignmentId);
+    const faculties = [...new Set(assignments.map(a => a.facultyName))];
+    document.getElementById('statTotal').textContent   = assignments.length;
+    document.getElementById('statFaculty').textContent = faculties.length;
+    const today = new Date(); today.setHours(0,0,0,0);
+    const upcoming = assignments
+      .filter(a => !submittedIds.includes(a.docId) && new Date(a.deadline) >= today)
+      .sort((a,b) => new Date(a.deadline) - new Date(b.deadline))
+      .slice(0,5);
+    const ulEl = document.getElementById('upcomingDeadlines');
+    ulEl.innerHTML = upcoming.length ? upcoming.map(a => `
+      <div class="deadline-item">
+        <div class="deadline-info">
+          <strong>${escHtml(a.title)}</strong>
+          <span>${escHtml(a.subjectName)} — By ${escHtml(a.facultyName)}</span>
+        </div>
+        <div class="deadline-date">${a.deadline}</div>
+      </div>`).join('') : '<div class="empty-msg">No upcoming deadlines.</div>';
+    const rsEl = document.getElementById('recentSubmissions');
+    const recent = mySubmissions.slice(-5).reverse();
+    rsEl.innerHTML = recent.length ? recent.map(s => `
+      <div class="deadline-item">
+        <div class="deadline-info">
+          <strong>${escHtml(s.assignmentTitle)}</strong>
+          <span>${escHtml(s.subjectName)}</span>
+        </div>
+        <div class="deadline-date">${s.date}</div>
+      </div>`).join('') : '<div class="empty-msg">No submissions yet.</div>';
+  } catch(e) { console.error(e); }
+}
+
+// ══ ASSIGNMENTS ══
+async function renderAssignments() {
+  const container = document.getElementById('assignmentsList');
+  container.innerHTML = '<div class="empty-msg">Loading...</div>';
+  try {
+    const asgnSnap = await getDocs(query(collection(db,'assignments'),
+      where('published','==',true), where('semesterId','==',SEMESTER_ID)));
+    const assignments = asgnSnap.docs.map(d => ({ docId:d.id, ...d.data() }))
+      .sort((a,b) => (a.createdAt?.seconds||0) - (b.createdAt?.seconds||0));
+    const mySubmissions = getMySubmissions();
+    const submittedIds = mySubmissions.map(s => s.assignmentId);
+    if (!assignments.length) { container.innerHTML = '<div class="empty-msg" style="padding:40px 0;text-align:center">No assignments published yet.</div>'; return; }
+    const today = new Date(); today.setHours(0,0,0,0);
+    container.innerHTML = assignments.map(a => {
+      const submitted = submittedIds.includes(a.docId);
+      const dueDate   = new Date(a.deadline);
+      const isOverdue = dueDate < today && !submitted;
+      const dueTagCls = isOverdue ? 'overdue' : 'due';
+      const statusHtml= submitted ? `<span class="status-pill submitted">✔ Submitted</span>` : `<span class="status-pill pending">⏳ Pending</span>`;
+      const btnHtml   = submitted ? `<button class="btn-submit" disabled>✔ Submitted</button>` : `<button class="btn-submit" onclick="openSubmitModal('${a.docId}')">⬆ Submit</button>`;
+      const fileHtml  = a.docName ? `<div class="asgn-file">📎 ${escHtml(a.docName)} ${a.fileURL?`<a href="${a.fileURL}" target="_blank" style="font-size:0.75rem;background:var(--primary);color:#fff;padding:3px 10px;border-radius:12px;text-decoration:none;margin-left:8px">⬇ Download</a>`:''}</div>` : '';
+      const commentHtml = a.comment ? `<div class="asgn-comment">"${escHtml(a.comment)}"</div>` : '';
+      return `<div class="assignment-card ${isOverdue?'overdue':''}">
+        <div class="asgn-title">${escHtml(a.title)}</div>
+        <div class="asgn-desc">${escHtml(a.desc)}</div>
+        <div class="asgn-tags">
+          <span class="tag">📚 ${escHtml(a.subjectName)} (${escHtml(a.subjectCode)})</span>
+          <span class="tag">👤 By: ${escHtml(a.facultyName)}</span>
+          <span class="tag ${dueTagCls}">📅 Due: ${a.deadline}</span>
+        </div>
+        ${fileHtml}${commentHtml}
+        <div class="asgn-footer">${statusHtml} ${btnHtml}</div>
+      </div>`;
+    }).join('');
+  } catch(e) { container.innerHTML = '<div class="empty-msg">Error loading.</div>'; console.error(e); }
+}
+
+// ══ SUBMISSIONS — FILE COLUMN REMOVED ══
+async function renderSubmissions() {
+  const tbody = document.getElementById('submissionsBody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px">Loading...</td></tr>';
+  try {
+    const submissions = getMySubmissions();
+    if (!submissions.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-light);padding:28px">No submissions yet from this device.</td></tr>'; return;
+    }
+    const rollNumbers = [...new Set(submissions.map(s => s.studentRoll).filter(Boolean))];
+    let reviews = [];
+    if (rollNumbers.length) {
+      const revSnap = await getDocs(query(collection(db,'reviews'), where('semesterId','==',SEMESTER_ID)));
+      reviews = revSnap.docs.map(d => d.data()).filter(r => rollNumbers.includes(r.studentRoll));
+    }
+    // Render — NO file column. Columns: Student Name | Roll No. | Assignment | Subject | Date | Status | Marks
+    tbody.innerHTML = submissions.map(s => {
+      const review = reviews.find(r => r.assignmentId === s.assignmentId && r.studentRoll === s.studentRoll);
+      const statusPill = review
+        ? `<span class="pill reviewed">💬 Reviewed</span>`
+        : `<span class="pill submitted">✔ Submitted</span>`;
+      const marks = review ? (review.marks || '—') : '—';
+      return `<tr>
+        <td><strong>${escHtml(s.studentName||'—')}</strong></td>
+        <td>${escHtml(s.studentRoll||'—')}</td>
+        <td>${escHtml(s.assignmentTitle||'—')}</td>
+        <td><small>${escHtml(s.subjectName||'—')}</small></td>
+        <td><small>${s.date||'—'}</small></td>
+        <td>${statusPill}</td>
+        <td style="font-weight:700;color:var(--primary)">${marks}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--red)">Error loading.</td></tr>'; console.error(e); }
+}
+
+// ══ ANNOUNCEMENTS ══
+async function renderAnnouncements() {
+  const container = document.getElementById('announcementsList');
+  container.innerHTML = '<div class="empty-msg">Loading...</div>';
+  try {
+    const snap = await getDocs(query(collection(db,'announcements'), where('semesterId','==',SEMESTER_ID)));
+    const anns = snap.docs.map(d => d.data())
+      .sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    if (!anns.length) { container.innerHTML = '<div class="empty-msg" style="padding:40px 0;text-align:center">No announcements yet.</div>'; return; }
+    container.innerHTML = anns.map(a => {
+      let commentHtml = '';
+      if (a.comment) { const linked = escHtml(a.comment).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); commentHtml = `<div class="announce-comment">${linked}</div>`; }
+      const dateStr = a.createdAt?.seconds ? new Date(a.createdAt.seconds*1000).toISOString().split('T')[0] : '';
+      return `<div class="announce-card" style="${a.pinned?'border-left-color:var(--yellow)':''}">
+        ${a.pinned?'<div style="font-size:0.72rem;font-weight:700;color:var(--yellow);margin-bottom:4px">📌 PINNED</div>':''}
+        <div class="announce-title">${escHtml(a.docName)}</div>
+        <div class="announce-meta">📚 ${escHtml(a.subjectName)} (${escHtml(a.subjectCode)}) &nbsp;•&nbsp; 👤 ${escHtml(a.facultyName)} &nbsp;•&nbsp; 📅 ${dateStr}</div>
+        ${commentHtml}
+        ${a.fileURL ? `<a href="${a.fileURL}" target="_blank" class="btn-download">⬇ Download</a>` : `<button class="btn-download" onclick="showToast('File not available','error')">⬇ Download</button>`}
+      </div>`;
+    }).join('');
+  } catch(e) { container.innerHTML = '<div class="empty-msg">Error loading.</div>'; console.error(e); }
+}
+
+// ══ REVIEWS ══
+async function renderReviews() {
+  const container = document.getElementById('reviewsList');
+  container.innerHTML = '<div class="empty-msg">Loading...</div>';
+  try {
+    const mySubmissions = getMySubmissions();
+    const rollNumbers = [...new Set(mySubmissions.map(s => s.studentRoll).filter(Boolean))];
+    if (!rollNumbers.length) { container.innerHTML = '<div class="empty-msg" style="padding:40px 0;text-align:center">No reviews yet. Submit assignments first.</div>'; return; }
+    const revSnap = await getDocs(query(collection(db,'reviews'), where('semesterId','==',SEMESTER_ID)));
+    const reviews = revSnap.docs.map(d => d.data())
+      .filter(r => rollNumbers.includes(r.studentRoll))
+      .sort((a,b) => new Date(b.date) - new Date(a.date));
+    if (!reviews.length) { container.innerHTML = '<div class="empty-msg" style="padding:40px 0;text-align:center">No reviews yet from faculty.</div>'; return; }
+    container.innerHTML = reviews.map(r => `
+      <div class="review-card">
+        <div class="review-header">
+          <div class="review-title">${escHtml(r.assignmentTitle)}</div>
+          ${r.marks ? `<span class="marks-badge">Marks: ${escHtml(r.marks)}</span>` : ''}
+        </div>
+        <div class="review-meta">🎓 <strong>${escHtml(r.studentName)}</strong> &nbsp;•&nbsp; 🪪 Roll: <strong>${escHtml(r.studentRoll||'—')}</strong></div>
+        <div class="review-meta">👨‍🏫 Faculty: ${escHtml(r.facultyName)} &nbsp;•&nbsp; 📅 ${r.date} &nbsp;•&nbsp; 📚 ${escHtml(r.subjectName)}</div>
+        <div class="review-feedback">💬 ${escHtml(r.feedback)}</div>
+      </div>`).join('');
+  } catch(e) { container.innerHTML = '<div class="empty-msg">Error loading.</div>'; console.error(e); }
+}
+
+// ══ SUBMIT MODAL ══
+let currentAssignmentDocId = null;
+let currentAssignmentData  = null;
+let selectedFile = null;
+
+window.openSubmitModal = async (asgnDocId) => {
+  currentAssignmentDocId = asgnDocId;
+  try {
+    const asgnDoc = await getDoc(doc(db,'assignments', asgnDocId));
+    currentAssignmentData = asgnDoc.exists() ? asgnDoc.data() : null;
+    document.getElementById('modalAssignmentName').textContent = currentAssignmentData?.title || '';
+    ['f_name','f_roll','f_wa','f_email','f_comment'].forEach(id => document.getElementById(id).value = '');
+    clearFile();
+    document.getElementById('submitUploadProgress').classList.remove('show');
+    document.getElementById('submitModal').classList.add('show');
+  } catch(e) { showToast('Error loading assignment.','error'); console.error(e); }
+};
+
+window.closeModal = () => {
+  document.getElementById('submitModal').classList.remove('show');
+  currentAssignmentDocId = null; currentAssignmentData = null; selectedFile = null;
+};
+
+window.handleFileSelect = (e) => { const f = e.target.files[0]; if(f) setSelectedFile(f); };
+window.handleDrop = (e) => {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if(f) setSelectedFile(f);
+};
+function setSelectedFile(file) {
+  selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name;
+  document.getElementById('selectedFileInfo').style.display = 'flex';
+  document.getElementById('uploadZone').style.display = 'none';
+}
+window.clearFile = () => {
+  selectedFile = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('selectedFileInfo').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+};
+
+window.submitAssignment = async () => {
+  const name    = document.getElementById('f_name').value.trim();
+  const roll    = document.getElementById('f_roll').value.trim();
+  const wa      = document.getElementById('f_wa').value.trim();
+  const email   = document.getElementById('f_email').value.trim();
+  const comment = document.getElementById('f_comment').value.trim();
+  const btn     = document.getElementById('submitBtn');
+  if (!name || !roll || !wa || !email) { showToast('Please fill all required fields','error'); return; }
+  if (!selectedFile)                   { showToast('Please upload your assignment file','error'); return; }
+  if (!currentAssignmentData)          { showToast('Assignment not found','error'); return; }
+  btn.disabled = true; btn.textContent = 'Submitting...';
+  try {
+    const progressEl = document.getElementById('submitUploadProgress');
+    const fileURL    = await uploadToSupabase(selectedFile, progressEl);
+    const today      = new Date();
+    const deadline   = new Date(currentAssignmentData.deadline);
+    deadline.setHours(23,59,59,999);
+    await addDoc(collection(db,'submissions'), {
+      assignmentId:    currentAssignmentDocId,
+      assignmentTitle: currentAssignmentData.title,
+      subjectName:     currentAssignmentData.subjectName,
+      subjectCode:     currentAssignmentData.subjectCode,
+      facultyName:     currentAssignmentData.facultyName,
+      studentName:     name, studentRoll: roll, studentWA: wa, studentEmail: email,
+      fileName:        selectedFile.name, fileURL, comment,
+      date:            today.toISOString().split('T')[0],
+      onTime:          today <= deadline,
+      reviewed:        false, marks: '', feedback: '',
+      studentAccount:  CURRENT_USER, semesterId: SEMESTER_ID,
+      createdAt:       Timestamp.now()
+    });
+    saveMySubmission({
+      assignmentId:    currentAssignmentDocId,
+      assignmentTitle: currentAssignmentData.title,
+      subjectName:     currentAssignmentData.subjectName,
+      subjectCode:     currentAssignmentData.subjectCode,
+      studentName:     name, studentRoll: roll,
+      fileName:        selectedFile.name, fileURL,
+      date:            today.toISOString().split('T')[0],
+      semesterId:      SEMESTER_ID
+    });
+    closeModal();
+    showToast('Assignment submitted successfully! ✅','success');
+    renderAssignments(); renderDashboard();
+  } catch(e) { showToast('Error submitting: '+e.message,'error'); console.error(e); }
+  btn.disabled = false; btn.textContent = 'Submit Assignment';
+};
+
+// ══ LOCAL STORAGE ══
+function getMySubmissions() {
+  try { return JSON.parse(localStorage.getItem('edu_my_subs_'+SEMESTER_ID)||'[]'); } catch { return []; }
+}
+function saveMySubmission(sub) {
+  const subs = getMySubmissions();
+  const exists = subs.find(s => s.assignmentId===sub.assignmentId && s.studentRoll===sub.studentRoll);
+  if (!exists) { subs.push(sub); localStorage.setItem('edu_my_subs_'+SEMESTER_ID, JSON.stringify(subs)); }
+}
+
+// ══ INIT ══
+renderDashboard();
+</script>
+</body>
+</html>

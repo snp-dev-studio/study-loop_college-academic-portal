@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study-Loop — Sign In</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+body{
+  background:linear-gradient(135deg,#e0f2fe,#f0fdfa,#ffffff);
+  min-height:100vh;overflow-x:hidden;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+.fade-up{animation:fadeUp 0.8s ease forwards;}
+.glass{
+  background:rgba(255,255,255,0.85);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,0.5);
+  box-shadow:0 20px 60px rgba(0,0,0,0.1);
+}
+.tab{transition:all .35s ease;}
+.tab.active{background:white;box-shadow:0 10px 25px rgba(0,0,0,0.12);transform:scale(1.02);}
+.tab:hover{transform:translateY(-1px);}
+.input{transition:all .3s ease;}
+.input:focus{box-shadow:0 0 0 3px rgba(59,130,246,0.2);border-color:#3b82f6;}
+.btn-main{transition:all .3s ease;}
+.btn-main:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 20px 40px rgba(37,99,235,0.35);}
+.btn-main:active{transform:scale(.98);}
+@media(max-width:768px){.card-pad{padding:1.6rem;}}
+.back-bar{padding:18px 20px 0;}
+.back-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:none;border:none;cursor:pointer;
+  font-size:1rem;font-weight:500;color:#374151;
+  font-family:inherit;transition:color 0.2s;padding:6px 4px;
+}
+.back-btn:hover{color:#2563eb;}
+.spinner{
+  display:inline-block;width:18px;height:18px;
+  border:2px solid rgba(255,255,255,0.4);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  vertical-align:middle;margin-right:8px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast-box{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:#1e293b;color:#fff;padding:12px 24px;
+  border-radius:40px;font-size:0.88rem;font-weight:500;
+  z-index:9999;opacity:0;transition:all 0.3s;
+  pointer-events:none;white-space:nowrap;
+}
+.toast-box.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast-box.success{background:#16a34a;}
+.toast-box.error{background:#dc2626;}
+
+/* ── Graduation Animation ── */
+#animWrapper{
+  position:fixed;inset:0;z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#e0f2fe,#f0fdfa,#ffffff);
+  overflow:hidden;
+}
+#studentFig{
+  position:absolute;
+  left:-220px;bottom:0;
+  width:180px;
+  animation:studentWalk 7s ease forwards;
+  z-index:502;
+  transform-origin:bottom center;
+}
+@keyframes studentWalk{
+  0%{left:-220px;opacity:1;}
+  60%{left:calc(50% - 200px);opacity:1;}
+  85%{left:calc(50% - 200px);opacity:1;}
+  100%{left:calc(50% - 220px);opacity:0;}
+}
+#loginCard{
+  position:relative;z-index:501;
+  transform:scale(0.5) translateX(200px);
+  opacity:0.7;
+  transition:transform 7s ease, opacity 7s ease;
+}
+#loginCard.pushed{
+  transform:scale(0.5) translateX(200px);
+}
+#loginCard.settled{
+  transform:scale(1) translateX(0);
+  opacity:1;
+  transition:transform 1.2s cubic-bezier(0.34,1.56,0.64,1), opacity 0.8s ease;
+}
+#mainContent{
+  display:none;
+}
+#mainContent.show{
+  display:block;
+}
+</style>
+</head>
+<body class="p-4">
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCgPjxDJ8nJ7uJ4FL_YXQgw_Uu8ijewrbA",
+  authDomain: "study-loop-30abf.firebaseapp.com",
+  projectId: "study-loop-30abf",
+  storageBucket: "study-loop-30abf.firebasestorage.app",
+  messagingSenderId: "613217316243",
+  appId: "1:613217316243:web:9e397f38368ef467678c66"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+const course     = sessionStorage.getItem('edu_course')   || localStorage.getItem('edu_course')   || '';
+const semester   = sessionStorage.getItem('edu_semester') || localStorage.getItem('edu_semester') || '';
+const semesterId = (course && semester)
+  ? `${course.replace(/\s+/g,'_')}_${semester.replace(/\s+/g,'_')}`
+  : 'general';
+
+function showToast(msg, type=''){
+  const t = document.getElementById('toastBox');
+  t.textContent = msg;
+  t.className = 'toast-box ' + type;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 3500);
+}
+
+function setLoading(btn, loading, label){
+  btn.disabled = loading;
+  btn.innerHTML = loading ? `<span class="spinner"></span>Please wait...` : label;
+}
+
+document.getElementById('signupForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const inputs      = this.querySelectorAll('input');
+  const loginId     = inputs[0].value.trim();
+  const loginPass   = inputs[1].value.trim();
+  const adminPass   = inputs[2].value.trim();
+  const facultyPass = inputs[3].value.trim();
+  const btn         = this.querySelector('button[type=submit]');
+  if(!loginId || !loginPass || !adminPass || !facultyPass){
+    showToast('Please fill all fields','error'); return;
+  }
+  if([loginId,loginPass,adminPass,facultyPass].some(v => v.length < 4)){
+    showToast('All fields must be at least 4 characters','error'); return;
+  }
+  setLoading(btn, true, 'Create Account');
+  try {
+    const q = query(collection(db,'users'),
+                where('loginId','==', loginId),
+                where('semesterId','==', semesterId));
+    const snap = await getDocs(q);
+    if(!snap.empty){
+      showToast('Login ID already exists for this semester','error');
+      setLoading(btn, false, 'Create Account'); return;
+    }
+    await addDoc(collection(db,'users'),{
+      loginId, loginPass, adminPass, facultyPass,
+      course, semester, semesterId,
+      createdAt: Timestamp.now()
+    });
+    showToast('Account created! Please sign in.','success');
+    setTimeout(()=>{ document.getElementById('tabSignIn').click(); }, 1600);
+  } catch(err){
+    showToast('Error: ' + err.message,'error');
+  }
+  setLoading(btn, false, 'Create Account');
+});
+
+document.getElementById('signinForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const inputs    = this.querySelectorAll('input');
+  const loginId   = inputs[0].value.trim();
+  const loginPass = inputs[1].value.trim();
+  const btn       = this.querySelector('button[type=submit]');
+  if(!loginId || !loginPass){
+    showToast('Please enter Login ID and Password','error'); return;
+  }
+  setLoading(btn, true, 'Sign In');
+  try {
+    const q = query(collection(db,'users'),
+                where('loginId','==', loginId),
+                where('loginPass','==', loginPass),
+                where('semesterId','==', semesterId));
+    const snap = await getDocs(q);
+    if(snap.empty){
+      showToast('Invalid Login ID or Password','error');
+      setLoading(btn, false, 'Sign In'); return;
+    }
+    const userData = snap.docs[0].data();
+    const docId    = snap.docs[0].id;
+    sessionStorage.setItem('edu_current_user', loginId);
+    sessionStorage.setItem('edu_user_docId',   docId);
+    sessionStorage.setItem('edu_semesterId',   semesterId);
+    sessionStorage.setItem('edu_course',       userData.course   || course);
+    sessionStorage.setItem('edu_semester',     userData.semester || semester);
+    sessionStorage.setItem('edu_facultyPass',  userData.facultyPass || '');
+    sessionStorage.setItem('edu_adminPass',    userData.adminPass   || '');
+    localStorage.setItem('eduCurrentUser',     loginId);
+    localStorage.setItem('eduUser',            loginId);
+    localStorage.setItem('edu_last_user',      loginId);
+    localStorage.setItem('edu_semesterId',     semesterId);
+    showToast('Sign in successful!','success');
+    setTimeout(()=>{ window.location.href = 'role.html'; }, 800);
+  } catch(err){
+    showToast('Error: ' + err.message,'error');
+  }
+  setLoading(btn, false, 'Sign In');
+});
+</script>
+
+<!-- ══ ANIMATION WRAPPER ══ -->
+<div id="animWrapper">
+
+  <!-- Graduation Student SVG Figure -->
+  <div id="studentFig">
+    <svg viewBox="0 0 180 320" xmlns="http://www.w3.org/2000/svg" width="180">
+      <!-- Graduation Cap -->
+      <rect x="55" y="28" width="70" height="8" rx="2" fill="#1e293b"/>
+      <polygon points="90,10 130,30 90,38 50,30" fill="#1e293b"/>
+      <line x1="130" y1="30" x2="138" y2="52" stroke="#f97316" stroke-width="3"/>
+      <circle cx="138" cy="55" r="5" fill="#f97316"/>
+      <!-- Head -->
+      <circle cx="90" cy="65" r="28" fill="#fcd9b0"/>
+      <!-- Face -->
+      <circle cx="82" cy="62" r="3" fill="#374151"/>
+      <circle cx="98" cy="62" r="3" fill="#374151"/>
+      <path d="M83,76 Q90,84 97,76" stroke="#374151" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- Gown Body -->
+      <rect x="58" y="93" width="64" height="120" rx="12" fill="#1e293b"/>
+      <!-- Collar/White shirt -->
+      <polygon points="90,93 80,115 90,110 100,115" fill="#fff"/>
+      <!-- Left Arm holding diploma -->
+      <rect x="28" y="100" width="32" height="14" rx="7" fill="#1e293b" transform="rotate(20,44,107)"/>
+      <!-- Diploma -->
+      <rect x="8" y="108" width="36" height="26" rx="4" fill="#fef9c3" stroke="#d97706" stroke-width="2"/>
+      <line x1="14" y1="118" x2="38" y2="118" stroke="#d97706" stroke-width="2"/>
+      <line x1="14" y1="125" x2="32" y2="125" stroke="#d97706" stroke-width="1.5"/>
+      <circle cx="36" cy="128" r="4" fill="#dc2626"/>
+      <!-- Right Arm -->
+      <rect x="120" y="100" width="32" height="14" rx="7" fill="#1e293b" transform="rotate(-15,136,107)"/>
+      <!-- Legs -->
+      <rect x="70" y="210" width="22" height="70" rx="10" fill="#374151"/>
+      <rect x="96" y="210" width="22" height="70" rx="10" fill="#374151"/>
+      <!-- Shoes -->
+      <ellipse cx="81" cy="282" rx="18" ry="8" fill="#1e293b"/>
+      <ellipse cx="107" cy="282" rx="18" ry="8" fill="#1e293b"/>
+    </svg>
+  </div>
+
+  <!-- Login Card (small, gets pushed to center) -->
+  <div id="loginCard" class="w-full max-w-xl">
+    <div class="glass rounded-3xl p-8 card-pad">
+      <div class="text-center mb-6">
+        <img src="logo1.jpeg" class="w-20 h-20 object-contain mx-auto rounded-xl shadow-xl mb-4"
+             onerror="this.src='logo2.jpeg'">
+        <h1 class="text-3xl font-bold text-gray-800">Study-Loop</h1>
+        <p class="text-gray-500 text-sm mt-1">Student Assignment Portal</p>
+      </div>
+      <!-- Tabs -->
+      <div class="flex bg-gray-200 rounded-2xl p-1 mb-6">
+        <button id="tabSignIn2" class="tab active flex-1 py-2 rounded-xl font-semibold text-gray-700 text-sm">
+          <i class="fa-solid fa-arrow-right-to-bracket mr-1"></i>Sign In
+        </button>
+        <button id="tabSignUp2" class="tab flex-1 py-2 rounded-xl font-semibold text-gray-600 text-sm">
+          <i class="fa-solid fa-user-plus mr-1"></i>Sign Up
+        </button>
+      </div>
+      <p class="text-center text-gray-400 text-xs">Loading...</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ MAIN CONTENT (shown after animation) ══ -->
+<div id="mainContent">
+
+  <!-- Back Button -->
+  <div class="back-bar">
+    <button class="back-btn" onclick="window.location.href='semester.html'">
+      ← Back
+    </button>
+  </div>
+
+  <!-- Center wrapper -->
+  <div class="flex items-center justify-center mt-2">
+  <div class="w-full max-w-xl">
+
+    <!-- Header -->
+    <div class="text-center mb-8 fade-up">
+      <img src="logo1.jpeg" class="w-24 h-24 object-contain mx-auto rounded-xl shadow-xl mb-4"
+           onerror="this.src='logo2.jpeg'">
+      <h1 class="text-4xl font-bold text-gray-800 mb-1">Study-Loop</h1>
+      <p class="text-gray-600">Student Assignment Management Portal</p>
+    </div>
+
+    <!-- Card -->
+    <div class="glass rounded-3xl p-8 card-pad fade-up">
+
+      <!-- Tabs -->
+      <div class="flex bg-gray-200 rounded-2xl p-1 mb-8">
+        <button id="tabSignIn"
+          class="tab active flex-1 py-3 rounded-xl font-semibold text-gray-700">
+          <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i>Sign In
+        </button>
+        <button id="tabSignUp"
+          class="tab flex-1 py-3 rounded-xl font-semibold text-gray-600">
+          <i class="fa-solid fa-user-plus mr-2"></i>Sign Up
+        </button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="signinForm" autocomplete="off" class="space-y-6">
+        <div>
+          <label class="block text-gray-700 font-semibold mb-2">Login ID</label>
+          <input type="text" placeholder="Enter login ID (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        </div>
+        <div class="relative">
+          <label class="block text-gray-700 font-semibold mb-2">Login Password</label>
+          <input id="signinPass" type="password" placeholder="Enter password (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+          <i class="fa-regular fa-eye absolute right-4 top-[55px] cursor-pointer text-gray-500"
+             onclick="togglePass('signinPass',this)"></i>
+        </div>
+        <button type="submit"
+          class="btn-main w-full py-4 rounded-xl text-white text-lg font-semibold
+                 bg-gradient-to-r from-blue-600 to-indigo-600">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signupForm" autocomplete="off" class="space-y-6 hidden">
+        <div>
+          <label class="block text-gray-700 font-semibold mb-2">Login ID</label>
+          <input type="text" placeholder="Enter login ID (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-700 font-semibold mb-2">Login Password</label>
+          <input type="password" placeholder="Enter password (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-700 font-semibold mb-2">Admin Password</label>
+          <input type="password" placeholder="Set admin password (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-700 font-semibold mb-2">Faculty Password</label>
+          <input type="password" placeholder="Set faculty password (min 4 chars)"
+                 class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        </div>
+        <button type="submit"
+          class="btn-main w-full py-4 rounded-xl text-white text-lg font-semibold
+                 bg-gradient-to-r from-blue-600 to-indigo-600">
+          Create Account
+        </button>
+      </form>
+
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+// ── Animation Logic ──
+window.addEventListener('load', function() {
+  const animWrapper = document.getElementById('animWrapper');
+  const loginCard   = document.getElementById('loginCard');
+  const mainContent = document.getElementById('mainContent');
+
+  // After 6 seconds → card settles to center
+  setTimeout(() => {
+    loginCard.classList.add('settled');
+  }, 5500);
+
+  // After 7 seconds → hide animation, show real page
+  setTimeout(() => {
+    animWrapper.style.opacity = '0';
+    animWrapper.style.transition = 'opacity 0.5s ease';
+    setTimeout(() => {
+      animWrapper.style.display = 'none';
+      mainContent.classList.add('show');
+    }, 500);
+  }, 7000);
+});
+
+// ── Tab Switch ──
+const tabSignIn  = document.getElementById('tabSignIn');
+const tabSignUp  = document.getElementById('tabSignUp');
+const signinForm = document.getElementById('signinForm');
+const signupForm = document.getElementById('signupForm');
+
+tabSignIn.onclick = ()=>{
+  tabSignIn.classList.add('active'); tabSignUp.classList.remove('active');
+  signinForm.classList.remove('hidden'); signupForm.classList.add('hidden');
+};
+tabSignUp.onclick = ()=>{
+  tabSignUp.classList.add('active'); tabSignIn.classList.remove('active');
+  signupForm.classList.remove('hidden'); signinForm.classList.add('hidden');
+};
+
+// ── Password Toggle ──
+function togglePass(id, icon){
+  const input = document.getElementById(id);
+  if(input.type === 'password'){
+    input.type = 'text';
+    icon.classList.replace('fa-eye','fa-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.replace('fa-eye-slash','fa-eye');
+  }
+}
+
+window.onload = function(){
+  document.querySelectorAll('input').forEach(i => i.value = '');
+};
+</script>
+
+</body>
+</html>

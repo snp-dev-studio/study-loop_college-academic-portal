@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study-Loop</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #1a56db;
+      --primary-dark: #1341b0;
+      --accent-orange: #f97316;
+      --accent-green: #16a34a;
+      --text-dark: #111827;
+      --text-gray: #6b7280;
+      --bg-light: #f3f4f6;
+      --white: #ffffff;
+      --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --card-shadow-hover: 0 8px 32px rgba(26,86,219,0.18);
+      --radius: 14px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-light);
+      color: var(--text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ══════════════════════════════════════
+       DEVELOPER CREDIT HEADER
+    ══════════════════════════════════════ */
+    .dev-header {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 680px;
+      background: #ffffff;
+      border-radius: 50px;
+      box-shadow:
+        0 6px 28px rgba(0,0,0,0.14),
+        0 2px 8px rgba(0,0,0,0.08),
+        inset 0 1px 0 rgba(255,255,255,0.9),
+        0 0 0 1.5px rgba(0,0,0,0.06);
+      padding: 9px 28px;
+      z-index: 1000;
+      overflow: hidden;
+    }
+    .dev-header::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(26,86,219,0.03), rgba(249,115,22,0.03));
+      border-radius: 50px;
+    }
+    .scroll-track {
+      overflow: hidden;
+      white-space: nowrap;
+      mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+    }
+    .scroll-text {
+      display: inline-block;
+      animation: scrollLeft 32s linear infinite;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: linear-gradient(90deg, #1a56db, #7c3aed, #f97316, #16a34a, #1a56db);
+      background-size: 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 0.03em;
+    }
+    @keyframes scrollLeft {
+      0%   { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      background: linear-gradient(160deg, #e8f0fe 0%, #f3f4f6 60%, #fff7ed 100%);
+      padding: 90px 20px 56px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(26,86,219,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -60px; left: -60px;
+      width: 260px; height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249,115,22,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--white);
+      border-radius: 20px;
+      width: 140px; height: 140px;
+      box-shadow: 0 4px 24px rgba(26,86,219,0.12);
+      margin-bottom: 28px;
+      animation: logoFloat 3s ease-in-out infinite;
+    }
+
+    .logo-wrap img {
+      width: 170px; height: 170px;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .hero-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      color: #1a56db;
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeUp 0.7s 0.2s forwards;
+    }
+
+    .hero-desc {
+      font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+      color: var(--text-gray);
+      max-width: 560px;
+      margin: 0 auto 36px;
+      line-height: 1.7;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.7s 0.4s forwards;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-get-started {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--primary);
+      color: var(--white);
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 14px 36px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 18px rgba(26,86,219,0.35);
+      transition: background 0.25s, transform 0.2s, box-shadow 0.25s;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      animation: fadeUp 0.7s 0.6s forwards;
+    }
+
+    .btn-get-started::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 0; height: 0;
+      background: rgba(255,255,255,0.18);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-get-started:hover::before { width: 300px; height: 300px; }
+
+    .btn-get-started:hover {
+      background: var(--primary-dark);
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 8px 28px rgba(26,86,219,0.45);
+    }
+
+    .btn-get-started:active { transform: scale(0.97); }
+
+    .btn-icon { font-size: 1.15rem; }
+
+    /* ===== FEATURES SECTION ===== */
+    .features-section {
+      padding: 56px 20px 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-dark);
+      margin-bottom: 36px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+
+    .section-title.visible { opacity: 1; transform: translateY(0); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 520px) { .cards-grid { grid-template-columns: 1fr; } }
+
+    .feature-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 26px 22px 22px;
+      box-shadow: var(--card-shadow);
+      cursor: default;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.55s, transform 0.55s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 3px;
+      background: var(--primary);
+      border-radius: 0 0 var(--radius) var(--radius);
+      transition: width 0.35s;
+    }
+
+    .feature-card:hover::after { width: 100%; }
+    .feature-card.visible { opacity: 1; transform: translateY(0); }
+    .feature-card:hover { box-shadow: var(--card-shadow-hover); transform: translateY(-6px) scale(1.02); }
+
+    .feature-card:nth-child(1) { transition-delay: 0.05s; }
+    .feature-card:nth-child(2) { transition-delay: 0.12s; }
+    .feature-card:nth-child(3) { transition-delay: 0.19s; }
+    .feature-card:nth-child(4) { transition-delay: 0.26s; }
+    .feature-card:nth-child(5) { transition-delay: 0.33s; }
+    .feature-card:nth-child(6) { transition-delay: 0.40s; }
+
+    .card-icon {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.35rem;
+      margin-bottom: 16px;
+      transition: transform 0.3s;
+    }
+
+    .feature-card:hover .card-icon { transform: rotate(-8deg) scale(1.13); }
+
+    .icon-blue   { background: #1a56db; }
+    .icon-orange { background: #f97316; }
+    .icon-green  { background: #16a34a; }
+    .icon-navy   { background: #1e40af; }
+
+    .card-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      color: var(--text-dark); margin-bottom: 8px;
+    }
+
+    .card-desc { font-size: 0.88rem; color: var(--text-gray); line-height: 1.6; }
+
+    /* ===== CTA BOTTOM ===== */
+    .cta-bottom {
+      text-align: center;
+      padding: 48px 20px 56px;
+      max-width: 600px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s 0.1s, transform 0.6s 0.1s;
+    }
+
+    .cta-bottom.visible { opacity: 1; transform: translateY(0); }
+    .cta-bottom p { font-size: 1rem; color: var(--text-gray); margin-bottom: 24px; line-height: 1.7; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: #e5e7eb;
+      border-top: 1px solid #d1d5db;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    .footer-inner {
+      display: flex; align-items: center;
+      justify-content: center; gap: 10px; margin-bottom: 6px;
+    }
+
+    .footer-logo-img { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; }
+    .footer-name { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 0.95rem; color: var(--text-dark); }
+    .footer-copy { font-size: 0.82rem; color: var(--text-gray); }
+
+    @media (min-width: 768px) {
+      .hero { padding: 96px 40px 72px; }
+      .features-section { padding: 72px 40px 24px; }
+      .cards-grid { gap: 24px; }
+      .feature-card { padding: 32px 28px 28px; }
+    }
+
+    @media (min-width: 1024px) {
+      .hero-title { font-size: 3.2rem; }
+      .hero-desc { font-size: 1.15rem; }
+      .logo-wrap { width: 130px; height: 130px; }
+      .logo-wrap img { width: 110px; height: 110px; }
+    }
+
+    @keyframes ripple { to { transform: translate(-50%, -50%) scale(4); opacity: 0; } }
+
+    #bubbleCanvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+
+    .hero, .features-section, .cta-bottom, footer { position: relative; z-index: 1; }
+  </style>
+</head>
+<body>
+
+  <canvas id="bubbleCanvas"></canvas>
+
+  <!-- ══ DEVELOPER CREDIT HEADER ══ -->
+  <div class="dev-header">
+    <div class="scroll-track">
+      <span class="scroll-text">
+        ✦ Developed by Syed Numan Pasha &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ✦ Developed by Syed Numan Pasha &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ✦ Developed by Syed Numan Pasha &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ✦ Developed by Syed Numan Pasha &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      </span>
+    </div>
+  </div>
+ 
+  <br>
+  <br>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="logo-wrap">
+      <img src="logo1.jpeg" alt="Study-Loop Logo"
+           onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\'font-size:2.9rem\'>🎓</span>';" />
+    </div>
+
+    <br><br>
+
+    <h1 class="hero-title">Study-Loop</h1>
+    <p class="hero-desc">
+      A modern college academic and student assignment submission portal. Manage students work, assignments,
+      track submissions, faculty review and feedback, announcements and streamline academic workflows — all in one place.
+    </p>
+
+    <a href="department.html" class="btn-get-started" id="heroBtn">
+      <span class="btn-icon">🚀</span> Get Started
+    </a>
+  </section>
+
+  <!-- ===== FEATURES ===== -->
+  <section class="features-section" id="features">
+    <h2 class="section-title" id="sectionTitle">Everything You Need</h2>
+
+    <div class="cards-grid">
+
+      <div class="feature-card">
+        <div class="card-icon icon-blue">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <path d="M12 16V4m0 0L8 8m4-4l4 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 20h16" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Easy Submissions</h3>
+        <p class="card-desc">Upload assignments in PDF, PPT, DOCX, or ZIP with drag-and-drop ease.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-icon icon-orange">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="12" cy="9" r="2.5" stroke="#fff" stroke-width="2"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Role-Based Access</h3>
+        <p class="card-desc">Separate dashboards for Admin, Teachers, and Students with secure access.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-icon icon-green">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <rect x="5" y="3" width="14" height="18" rx="2" stroke="#fff" stroke-width="2"/>
+            <path d="M9 7h6M9 11h6M9 15h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Assignment Tracking</h3>
+        <p class="card-desc">Create, manage, and track assignments with deadlines and status badges.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-icon icon-navy">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <rect x="3" y="12" width="4" height="9" rx="1" fill="#fff"/>
+            <rect x="10" y="7" width="4" height="14" rx="1" fill="#fff"/>
+            <rect x="17" y="3" width="4" height="18" rx="1" fill="#fff"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Real-Time Analytics</h3>
+        <p class="card-desc">Monitor submissions, pending reviews, and active users at a glance.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-icon icon-orange">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <circle cx="9" cy="7" r="3" stroke="#fff" stroke-width="2"/>
+            <circle cx="17" cy="9" r="2" stroke="#fff" stroke-width="2"/>
+            <path d="M2 20c0-4 3-6 7-6s7 2 7 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            <path d="M17 15c2 0 4 1.5 4 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 class="card-title">User Management</h3>
+        <p class="card-desc">Admins can manage all students, teachers, subjects, and assignments.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="card-icon icon-green">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 class="card-title">Feedback &amp; Marks</h3>
+        <p class="card-desc">Teachers provide marks and written feedback on every submission.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== CTA BOTTOM ===== -->
+  <div class="cta-bottom" id="ctaBottom">
+    <p>Ready to streamline your academic workflow? Then join Study-Loop!</p>
+    <a href="department.html" class="btn-get-started">
+      <span class="btn-icon"> ⟶ </span>Let's GO 🔥
+    </a>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="footer-inner">
+      <img src="logo1.jpeg" alt="Logo" class="footer-logo-img" onerror="this.style.display='none';" />
+      <span class="footer-name">Study-Loop</span>
+    </div>
+    <p class="footer-copy">© 2026 Study-Loop. Developed by Syed Numan Pasha.</p>
+  </footer>
+
+  <script>
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.feature-card, .section-title, .cta-bottom')
+      .forEach(el => observer.observe(el));
+
+    document.querySelectorAll('.btn-get-started').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        const ripple = document.createElement('span');
+        const rect = this.getBoundingClientRect();
+        ripple.style.cssText = `position:absolute;border-radius:50%;background:rgba(255,255,255,0.35);width:10px;height:10px;left:${e.clientX-rect.left-5}px;top:${e.clientY-rect.top-5}px;animation:ripple 0.55s ease-out forwards;pointer-events:none;`;
+        this.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+      });
+    });
+
+    window.addEventListener('scroll', () => {
+      const hero = document.querySelector('.hero');
+      if (hero) hero.style.backgroundPositionY = `${window.scrollY * 0.3}px`;
+    });
+
+    // ═══ BUBBLE ANIMATION ═══
+    const canvas = document.getElementById('bubbleCanvas');
+    const ctx = canvas.getContext('2d');
+    let bubbles = [];
+    const BUBBLE_COUNT = 120;
+
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function randomBetween(a, b) { return a + Math.random() * (b - a); }
+
+    function createBubble() {
+      const size = randomBetween(1.5, 3);
+      return {
+        x: randomBetween(0, canvas.width), y: randomBetween(-canvas.height, 0),
+        size, speedY: randomBetween(0.4, 1.2), speedX: randomBetween(-0.3, 0.3),
+        opacity: randomBetween(0.55, 0.95), wobble: randomBetween(0, Math.PI * 2),
+        wobbleSpeed: randomBetween(0.008, 0.022),
+      };
+    }
+
+    for (let i = 0; i < BUBBLE_COUNT; i++) { const b = createBubble(); b.y = randomBetween(0, canvas.height); bubbles.push(b); }
+
+    function drawBubble(b) {
+      const r = b.size, x = b.x, y = b.y;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = r*2.2; ctx.shadowOffsetX = r*0.4; ctx.shadowOffsetY = r*0.6;
+      const grad = ctx.createRadialGradient(x-r*0.3, y-r*0.35, r*0.05, x, y, r);
+      grad.addColorStop(0, `rgba(200,230,255,${b.opacity})`); grad.addColorStop(0.4, `rgba(150,200,255,${b.opacity*0.88})`);
+      grad.addColorStop(0.75, `rgba(100,160,230,${b.opacity*0.65})`); grad.addColorStop(1, `rgba(60,120,200,${b.opacity*0.30})`);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle = grad; ctx.fill();
+      const shine = ctx.createRadialGradient(x-r*0.32, y-r*0.38, 0, x-r*0.28, y-r*0.30, r*0.48);
+      shine.addColorStop(0, 'rgba(255,255,255,0.92)'); shine.addColorStop(0.5, 'rgba(255,255,255,0.28)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle = shine; ctx.fill();
+      const rim = ctx.createRadialGradient(x+r*0.35, y+r*0.4, r*0.1, x+r*0.3, y+r*0.35, r*0.7);
+      rim.addColorStop(0, 'rgba(180,210,255,0.38)'); rim.addColorStop(1, 'rgba(180,210,255,0)');
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle = rim; ctx.fill();
+      ctx.restore();
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      bubbles.forEach(b => {
+        b.wobble += b.wobbleSpeed; b.x += Math.sin(b.wobble)*0.5 + b.speedX; b.y += b.speedY;
+        if (b.y - b.size > canvas.height) { Object.assign(b, createBubble()); b.y = -b.size; }
+        if (b.x < -b.size) b.x = canvas.width + b.size;
+        if (b.x > canvas.width + b.size) b.x = -b.size;
+        drawBubble(b);
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>

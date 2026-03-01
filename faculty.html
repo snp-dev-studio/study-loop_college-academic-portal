@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Faculty Dashboard — Study-Loop</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a56db;--primary-dark:#1341b0;--primary-light:#e8f0fe;
+  --accent:#f97316;--green:#16a34a;--green-light:#dcfce7;
+  --red:#dc2626;--red-light:#fee2e2;--yellow:#d97706;--yellow-light:#fef3c7;
+  --sidebar-bg:#0f172a;--sidebar-text:#94a3b8;
+  --header-bg:#ffffff;--body-bg:#f1f5f9;--card-bg:#ffffff;
+  --text:#1e293b;--text-gray:#64748b;--text-light:#94a3b8;
+  --border:#e2e8f0;--radius:12px;
+  --shadow:0 1px 8px rgba(0,0,0,0.07);--shadow-md:0 4px 20px rgba(0,0,0,0.10);
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--body-bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.sidebar{position:fixed;top:0;left:-260px;width:260px;height:100vh;background:var(--sidebar-bg);z-index:1000;display:flex;flex-direction:column;transition:left 0.3s cubic-bezier(.4,0,.2,1);box-shadow:4px 0 24px rgba(0,0,0,0.18)}
+.sidebar.open{left:0}
+.sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.07)}
+.sidebar-brand{display:flex;align-items:center;gap:10px}
+.sidebar-logo{width:36px;height:36px;border-radius:10px;object-fit:contain;background:#1e293b}
+.sidebar-brand-text{font-family:'Poppins',sans-serif;font-weight:700;font-size:0.95rem;color:#fff;line-height:1.2}
+.sidebar-brand-sub{font-size:0.72rem;color:var(--sidebar-text);font-weight:400}
+.sidebar-close{background:none;border:none;color:var(--sidebar-text);cursor:pointer;font-size:1.3rem;padding:4px;border-radius:6px;transition:color 0.2s}
+.sidebar-close:hover{color:#fff}
+nav.sidebar-nav{padding:16px 12px;flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:13px;padding:11px 14px;border-radius:10px;cursor:pointer;color:var(--sidebar-text);font-size:0.92rem;font-weight:500;transition:background 0.2s,color 0.2s;margin-bottom:4px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,0.06);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:600}
+.nav-icon{font-size:1.05rem;min-width:20px;text-align:center}
+.sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;gap:6px}
+.footer-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:10px;border:none;font-size:0.9rem;font-weight:500;cursor:pointer;transition:background 0.2s;font-family:inherit}
+.switch-btn{background:rgba(99,102,241,0.12);color:#a5b4fc}
+.switch-btn:hover{background:rgba(99,102,241,0.22)}
+.logout-btn{background:rgba(220,38,38,0.12);color:#f87171}
+.logout-btn:hover{background:rgba(220,38,38,0.22)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.overlay.show{opacity:1;pointer-events:all}
+.topbar{position:sticky;top:0;z-index:100;background:var(--header-bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:58px;box-shadow:var(--shadow)}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.hamburger{background:none;border:none;cursor:pointer;padding:6px;border-radius:8px;display:flex;flex-direction:column;gap:5px;transition:background 0.2s}
+.hamburger:hover{background:var(--primary-light)}
+.hamburger span{display:block;width:22px;height:2.5px;background:var(--text);border-radius:2px}
+.topbar-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;color:var(--text)}
+.user-badge{display:flex;align-items:center;gap:7px;background:var(--primary-light);border-radius:20px;padding:5px 12px 5px 8px;font-size:0.82rem;color:var(--primary);font-weight:600}
+.user-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.main{padding:20px 16px 40px;max-width:960px;margin:0 auto}
+.section{display:none;animation:fadeIn 0.35s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.stat-card{background:var(--card-bg);border-radius:var(--radius);padding:18px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.stat-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+.stat-icon.blue{background:#dbeafe}
+.stat-icon.green{background:var(--green-light)}
+.stat-num{font-family:'Poppins',sans-serif;font-size:1.55rem;font-weight:800;color:var(--text)}
+.stat-label{font-size:0.78rem;color:var(--text-gray);margin-top:1px}
+.widget{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.widget-header{display:flex;align-items:center;gap:9px;padding:14px 16px 12px;border-bottom:1px solid var(--border);font-weight:600;font-size:0.92rem}
+.widget-body{padding:14px 16px}
+.empty-msg{text-align:center;color:var(--text-light);font-size:0.88rem;padding:20px 0}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.page-title{font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:700;color:var(--text)}
+.btn-create{display:inline-flex;align-items:center;gap:7px;background:var(--primary);color:#fff;border:none;cursor:pointer;padding:10px 20px;border-radius:22px;font-size:0.88rem;font-weight:600;transition:background 0.2s,transform 0.15s;font-family:inherit}
+.btn-create:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.asgn-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;margin-bottom:14px;border-left:4px solid var(--primary);transition:box-shadow 0.2s}
+.asgn-card:hover{box-shadow:var(--shadow-md)}
+.asgn-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px}
+.asgn-desc{font-size:0.85rem;color:var(--text-gray);margin-bottom:10px;line-height:1.5}
+.asgn-tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.tag{display:inline-flex;align-items:center;background:#f1f5f9;color:var(--text-gray);font-size:0.75rem;font-weight:500;border-radius:20px;padding:3px 10px}
+.tag.due{background:var(--yellow-light);color:var(--yellow)}
+.asgn-file{font-size:0.8rem;color:var(--primary);margin-bottom:5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.asgn-comment{font-size:0.82rem;color:var(--text-gray);font-style:italic;margin-bottom:12px}
+.asgn-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-published{background:var(--green-light);color:var(--green);font-size:0.78rem;font-weight:600;border-radius:20px;padding:4px 12px;border:1.5px solid var(--green)}
+.pill-draft{background:var(--yellow-light);color:var(--yellow);font-size:0.78rem;font-weight:600;border-radius:20px;padding:4px 12px;border:1.5px solid var(--yellow)}
+.icon-btn{background:none;border:none;cursor:pointer;padding:6px;border-radius:8px;font-size:1.1rem;transition:background 0.2s}
+.icon-btn:hover{background:var(--border)}
+.icon-btn.red:hover{background:var(--red-light)}
+.publish-btn{background:var(--primary);color:#fff;border:none;cursor:pointer;padding:6px 14px;border-radius:20px;font-size:0.8rem;font-weight:600;transition:background 0.2s;font-family:inherit}
+.publish-btn:hover{background:var(--primary-dark)}
+.ann-card{background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;border-left:4px solid var(--accent)}
+.ann-title{font-weight:700;font-size:0.95rem;margin-bottom:4px}
+.ann-meta{font-size:0.78rem;color:var(--text-gray);margin-bottom:6px}
+.ann-comment{font-size:0.82rem;color:var(--text-gray);margin-bottom:8px}
+.ann-comment a{color:var(--primary);text-decoration:underline}
+.ann-footer{display:flex;gap:8px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto;border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:0.82rem;min-width:700px}
+thead tr{background:var(--primary-light)}
+th{padding:11px 12px;text-align:left;font-weight:600;color:var(--primary);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+.name-green{color:var(--green);font-weight:700}
+.name-red{color:var(--red);font-weight:700}
+.pill{border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:600;display:inline-block;white-space:nowrap}
+.pill.reviewed{background:var(--green-light);color:var(--green)}
+.pill.not-reviewed{background:var(--primary-light);color:var(--primary)}
+.dl-btn{background:none;border:none;cursor:pointer;color:var(--primary);font-size:1rem;padding:4px 6px;border-radius:6px;transition:background 0.2s;text-decoration:none;display:inline-block}
+.dl-btn:hover{background:var(--primary-light)}
+.review-btn{background:var(--accent);color:#fff;border:none;cursor:pointer;padding:5px 10px;border-radius:8px;font-size:0.75rem;font-weight:600;transition:background 0.2s;font-family:inherit}
+.review-btn:hover{background:#ea6c00}
+.del-sub-btn{background:none;border:1.5px solid var(--red-light);cursor:pointer;color:var(--red);font-size:0.78rem;padding:4px 8px;border-radius:6px;transition:background 0.2s;font-family:inherit;font-weight:600}
+.del-sub-btn:hover{background:var(--red-light)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-backdrop.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,0.25);max-height:90vh;overflow-y:auto;animation:modalIn 0.25s ease}
+@keyframes modalIn{from{transform:scale(0.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:'Poppins',sans-serif;font-weight:700;font-size:1rem}
+.modal-close{background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text-gray);border-radius:6px;padding:4px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{margin-bottom:12px}
+label{display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--text)}
+.opt-label{color:var(--text-light);font-weight:400}
+input[type=text],input[type=date],input[type=email],textarea,select{width:100%;border:1.5px solid var(--border);border-radius:9px;padding:10px 12px;font-size:0.88rem;font-family:inherit;color:var(--text);outline:none;transition:border 0.2s;background:#fff}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+textarea{resize:vertical;min-height:70px}
+input[type=file]{padding:8px 10px;font-size:0.82rem}
+.btn-full{width:100%;padding:12px;border-radius:10px;border:none;background:var(--primary);color:#fff;font-family:'Poppins',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:background 0.2s,transform 0.15s}
+.btn-full:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.review-info{background:var(--primary-light);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:0.85rem;line-height:1.5}
+.review-info strong{display:block;font-size:0.9rem;margin-bottom:4px}
+.toast{position:fixed;bottom:24px;right:20px;background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:0.88rem;font-weight:500;z-index:9999;opacity:0;transform:translateY(12px);transition:opacity 0.3s,transform 0.3s;pointer-events:none;max-width:300px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:var(--green)}
+.toast.error{background:var(--red)}
+.recent-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.recent-item:last-child{border-bottom:none}
+.recent-name{font-weight:700;font-size:0.9rem}
+.recent-file{font-size:0.78rem;color:var(--text-gray)}
+.upload-progress{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:0.82rem;color:var(--primary);display:none}
+.upload-progress.show{display:block}
+/* Subject prompt modal */
+.subj-prompt-box{background:#fff;border-radius:20px;width:100%;max-width:420px;box-shadow:0 24px 64px rgba(0,0,0,0.28);animation:modalIn 0.25s ease;padding:28px 26px}
+.subj-prompt-icon{font-size:2.2rem;margin-bottom:10px;text-align:center}
+.subj-prompt-box h3{font-family:'Poppins',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:6px;color:var(--text);text-align:center}
+.subj-prompt-box p{font-size:0.84rem;color:var(--text-gray);margin-bottom:18px;line-height:1.6;text-align:center}
+.subj-prompt-box input{width:100%;border:2px solid var(--border);border-radius:10px;padding:12px 14px;font-size:0.95rem;font-family:inherit;color:var(--text);outline:none;margin-bottom:16px;transition:border 0.2s}
+.subj-prompt-box input:focus{border-color:var(--primary)}
+.subj-prompt-btns{display:flex;gap:10px}
+.subj-prompt-btns button{flex:1;padding:12px;border-radius:10px;border:none;font-size:0.9rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.2s}
+@media(min-width:768px){.main{padding:24px 28px 48px}.stats-row{gap:18px}}
+@media(min-width:1024px){
+  .sidebar{left:0}
+  .main{margin-left:260px;padding:28px 36px 56px;transition:margin-left 0.3s}
+  .topbar{padding-left:36px}
+  .overlay{display:none!important}
+  .sidebar-close{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <img src="logo2.jpeg" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'"/>
+      <div>
+        <div class="sidebar-brand-text">Study-Loop</div>
+        <div class="sidebar-brand-sub">Faculty Dashboard</div>
+      </div>
+    </div>
+    <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="showSection('dashboard',this)"><span class="nav-icon">⊞</span> Dashboard</button>
+    <button class="nav-item" onclick="showSection('assignments',this)"><span class="nav-icon">📋</span> Assignments</button>
+    <button class="nav-item" onclick="showSection('submissions',this)"><span class="nav-icon">📥</span> Submissions</button>
+    <button class="nav-item" onclick="showSection('announcements',this)"><span class="nav-icon">📢</span> Announcements</button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="footer-btn switch-btn" onclick="switchRole()"><span>⇄</span> Switch Role</button>
+    <button class="footer-btn logout-btn" onclick="logout()"><span>🚪</span> Sign Out</button>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger" onclick="openSidebar()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="topbar-title">Faculty Dashboard</span>
+  </div>
+  <div class="user-badge">
+    <span class="user-dot"></span>
+    <span id="userEmailDisplay">faculty</span>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="sec-dashboard">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon blue">📋</div>
+        <div><div class="stat-num" id="statAssignments">0</div><div class="stat-label">Assignments Created</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">📚</div>
+        <div><div class="stat-num" id="statSubmissions">0</div><div class="stat-label">Student Submissions</div></div>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-header">📄 Recent Submissions</div>
+      <div class="widget-body" id="dashRecentSubs"><div class="empty-msg">No submissions yet.</div></div>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENTS -->
+  <div class="section" id="sec-assignments">
+    <div class="sec-head">
+      <span class="page-title">Assignments or Tasks</span>
+      <button class="btn-create" onclick="openCreateModal()">⊕ Create Assignment or any Task for students</button>
+    </div>
+    <div id="assignmentsList">
+      <div class="empty-msg" style="padding:40px 0;text-align:center">No assignments yet. Click "Create Assignment" to get started.</div>
+    </div>
+  </div>
+
+  <!-- SUBMISSIONS -->
+  <div class="section" id="sec-submissions">
+    <div style="margin-bottom:14px">
+      <div class="sec-head" style="margin-bottom:10px">
+        <span class="page-title">Student Submissions</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+        <input type="text" id="subSearchBox"
+          placeholder="🔍 Search by student name or roll number..."
+          style="flex:1;min-width:200px;border:1.5px solid var(--border);border-radius:9px;padding:9px 14px;font-size:0.85rem;font-family:inherit;outline:none;transition:border 0.2s;background:#fff"
+          oninput="filterSubmissions()"
+          onfocus="this.style.borderColor='var(--primary)'"
+          onblur="this.style.borderColor='var(--border)'">
+        <button onclick="openMarksSheetPrompt('excel')"
+          style="background:var(--green);color:#fff;border:none;padding:10px 20px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">
+          📊 Marks Sheet (Excel)
+        </button>
+        <button onclick="openMarksSheetPrompt('print')"
+          style="background:#7c3aed;color:#fff;border:none;padding:10px 20px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">
+          🖨 Print PDF
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student</th><th>Contact</th><th>Subject</th>
+            <th>File</th><th>Deadline</th><th>Date</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="submissionsBody">
+          <tr><td colspan="8" style="text-align:center;color:var(--text-light);padding:28px">No submissions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ANNOUNCEMENTS -->
+  <div class="section" id="sec-announcements">
+    <div class="sec-head">
+      <span class="page-title">Publish Documents / Announcements</span>
+      <button class="btn-create" onclick="openAnnModal()">⊕ Publish Announcement</button>
+    </div>
+    <div style="background:linear-gradient(135deg,#eff6ff,#f0fdf4);border:1.5px solid #bfdbfe;border-radius:14px;padding:18px 20px;margin-bottom:20px;font-size:0.88rem;line-height:1.8;color:#374151;font-family:'Poppins',sans-serif">
+      <div style="font-weight:700;color:#1a56db;font-size:0.95rem;margin-bottom:6px">📢 Announcements &amp; Documents Section</div>
+      Here faculties can do Announcements and upload important documents as <strong>exam time tables</strong>, <strong>class time table</strong>, <strong>exam model papers</strong>, <strong>lab manuals</strong>, <strong>IA marks sheets</strong>, <strong>any academic notices</strong>, <strong>University notices</strong> and any other academic announcements.
+    </div>
+    <div id="announcementsList">
+      <div class="empty-msg" style="padding:40px 0;text-align:center">No announcements yet.</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ SUBJECT PROMPT MODAL ══ -->
+<div class="modal-backdrop" id="subjectPromptModal">
+  <div class="subj-prompt-box">
+    <div class="subj-prompt-icon" id="subjectPromptIcon">📊</div>
+    <h3 id="subjectPromptTitle">Generate Marks Sheet</h3>
+    <p id="subjectPromptDesc">Enter the subject name. Only reviewed submissions for that subject will be included.</p>
+    <input type="text" id="subjectPromptInput" placeholder="e.g. Operating Systems" autocomplete="off"
+           onkeydown="if(event.key==='Enter') confirmSubjectPrompt()"/>
+    <div class="subj-prompt-btns">
+      <button onclick="closeSubjectPrompt()" style="background:#f1f5f9;color:var(--text-gray)">Cancel</button>
+      <button onclick="confirmSubjectPrompt()" id="subjectPromptConfirmBtn" style="background:var(--primary);color:#fff">Generate ✔</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE ASSIGNMENT MODAL -->
+<div class="modal-backdrop" id="createModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Assignment / Task</div>
+      <button class="modal-close" onclick="closeCreateModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Title *</label><input type="text" id="ca_title" placeholder="Assignment title"/></div>
+      <div class="form-group"><label>Description</label><textarea id="ca_desc" placeholder="Describe the assignment..."></textarea></div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0"><label>Subject Name *</label><input type="text" id="ca_subject" placeholder="e.g. Maths"/></div>
+        <div class="form-group" style="margin-bottom:0"><label>Subject Code *</label><input type="text" id="ca_code" placeholder="e.g. MAT001"/></div>
+      </div>
+      <div class="form-group" style="margin-top:12px"><label>Faculty Name *</label><input type="text" id="ca_faculty" placeholder="Your name"/></div>
+      <div class="form-group"><label>Deadline *</label><input type="date" id="ca_deadline"/></div>
+      <div class="form-group">
+        <label>Upload Document <span class="opt-label">(Optional – PDF, PPT, DOCX, XLSX)</span></label>
+        <input type="file" id="ca_file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx"/>
+        <div class="upload-progress" id="ca_upload_progress">⬆ Uploading file to cloud...</div>
+      </div>
+      <div class="form-group"><label>Additional Comment <span class="opt-label">(Optional)</span></label><textarea id="ca_comment" placeholder="Any additional instructions..."></textarea></div>
+      <button class="btn-full" id="ca_submit_btn" onclick="createAssignment()">Create Assignment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCE MODAL -->
+<div class="modal-backdrop" id="annModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Publish Document / Announcement</div>
+      <button class="modal-close" onclick="closeAnnModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Faculty Name *</label><input type="text" id="an_faculty" placeholder="Your name"/></div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0"><label>Subject Name *</label><input type="text" id="an_subject" placeholder="Subject"/></div>
+        <div class="form-group" style="margin-bottom:0"><label>Subject Code *</label><input type="text" id="an_code" placeholder="Code"/></div>
+      </div>
+      <div class="form-group" style="margin-top:12px"><label>Document Name *</label><input type="text" id="an_docname" placeholder="e.g. Model Question Paper"/></div>
+      <div class="form-group">
+        <label>Upload Document *</label>
+        <input type="file" id="an_file" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx"/>
+        <div class="upload-progress" id="an_upload_progress">⬆ Uploading file to cloud...</div>
+      </div>
+      <div class="form-group"><label>Additional Comment <span class="opt-label">(Optional – you can paste a link)</span></label><textarea id="an_comment" placeholder="Add a comment or paste a link..."></textarea></div>
+      <button class="btn-full" id="an_submit_btn" onclick="publishAnnouncement()">Publish Announcement or Document</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW MODAL -->
+<div class="modal-backdrop" id="reviewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Give Feedback / Review</div>
+      <button class="modal-close" onclick="closeReviewModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="review-info" id="reviewInfo"></div>
+      <div class="form-group"><label>Marks</label><input type="text" id="rv_marks" placeholder="e.g. 18/20"/></div>
+      <div class="form-group"><label>Feedback / Comment *</label><textarea id="rv_feedback" placeholder="Write your feedback..."></textarea></div>
+      <button class="btn-full" onclick="submitReview()">Submit Review</button>
+    </div>
+  </div>
+</div>
+
+<!-- PUBLISH PROMPT MODAL -->
+<div class="modal-backdrop" id="publishPromptModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Assignment Created!</div>
+      <button class="modal-close" onclick="closePublishPrompt()">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <div style="font-size:2.5rem;margin-bottom:12px">🎉</div>
+      <p style="margin-bottom:20px;color:var(--text-gray);font-size:0.92rem">Do you want to publish this assignment now so students can see it?</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn-full" style="background:var(--green)" onclick="publishNow()">✔ Publish Now</button>
+        <button class="btn-full" style="background:var(--text-gray)" onclick="publishLater()">Later</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs,
+         addDoc, updateDoc, deleteDoc, doc, Timestamp, getDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCgPjxDJ8nJ7uJ4FL_YXQgw_Uu8ijewrbA",
+  authDomain: "study-loop-30abf.firebaseapp.com",
+  projectId: "study-loop-30abf",
+  storageBucket: "study-loop-30abf.firebasestorage.app",
+  messagingSenderId: "613217316243",
+  appId: "1:613217316243:web:9e397f38368ef467678c66"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+const SUPABASE_URL    = 'https://knnhdrbgfpeucuavtiwp.supabase.co';
+const SUPABASE_ANON   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtubmhkcmJnZnBldWN1YXZ0aXdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIzNTQxNTgsImV4cCI6MjA4NzkzMDE1OH0.kJR8RR3OJzA_2YFtxHMuyp6ZOKz9-SqVFLU9Fa-PzH8';
+const SUPABASE_BUCKET = 'study-loop-files';
+
+const CURRENT_USER = sessionStorage.getItem('edu_current_user') || localStorage.getItem('edu_last_user') || 'faculty';
+const SEMESTER_ID  = sessionStorage.getItem('edu_semesterId')   || localStorage.getItem('edu_semesterId') || 'general';
+
+document.getElementById('userEmailDisplay').textContent = CURRENT_USER;
+
+// ══ ESCAPE HTML ══
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══ TOAST ══
+window.showToast = (msg, type='') => {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+};
+
+// ══ FILE UPLOAD to Supabase ══
+async function uploadFile(file, progressEl) {
+  if (!file) return null;
+  const fp = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (progressEl) { progressEl.classList.add('show'); progressEl.textContent = '⬆ Uploading...'; }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${fp}`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${SUPABASE_ANON}`, 'Content-Type': file.type||'application/octet-stream', 'x-upsert': 'true' },
+      body: file
+    });
+    if (progressEl) progressEl.classList.remove('show');
+    if (res.ok) return `${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/${fp}`;
+    const err = await res.json();
+    throw new Error(err.message || 'Upload failed');
+  } catch(e) { if (progressEl) progressEl.classList.remove('show'); throw e; }
+}
+
+// ══ SIDEBAR ══
+window.openSidebar  = () => { document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('show'); };
+window.closeSidebar = () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); };
+window.switchRole   = () => window.location.href = 'role.html';
+window.logout       = () => { sessionStorage.removeItem('edu_current_user'); window.location.href = 'login.html'; };
+window.showSection  = (name, btn) => {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  closeSidebar();
+  if (name==='dashboard')     renderDashboard();
+  if (name==='assignments')   renderAssignments();
+  if (name==='submissions')   renderSubmissions();
+  if (name==='announcements') renderAnnouncements();
+};
+
+// ══ DASHBOARD ══
+async function renderDashboard() {
+  try {
+    const [asgnSnap, subSnap] = await Promise.all([
+      getDocs(query(collection(db,'assignments'), where('createdBy','==',CURRENT_USER), where('semesterId','==',SEMESTER_ID))),
+      getDocs(query(collection(db,'submissions'), where('semesterId','==',SEMESTER_ID)))
+    ]);
+    const myIds  = asgnSnap.docs.map(d => d.id);
+    const mySubs = subSnap.docs.filter(d => myIds.includes(d.data().assignmentId));
+    document.getElementById('statAssignments').textContent = asgnSnap.size;
+    document.getElementById('statSubmissions').textContent = mySubs.length;
+    const el     = document.getElementById('dashRecentSubs');
+    const recent = mySubs.slice(-5).reverse();
+    if (!recent.length) { el.innerHTML = '<div class="empty-msg">No submissions yet.</div>'; return; }
+    el.innerHTML = recent.map(d => {
+      const s = d.data();
+      return `<div class="recent-item"><div><div class="recent-name">${escHtml(s.studentName)}</div><div class="recent-file">${escHtml(s.fileName)} — ${escHtml(s.assignmentTitle)}</div></div><span class="pill not-reviewed">submitted</span></div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+// ══ CREATE ASSIGNMENT ══
+let newAssignmentDocId = null;
+window.openCreateModal  = () => {
+  ['ca_title','ca_desc','ca_subject','ca_code','ca_faculty','ca_comment'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('ca_deadline').value=''; document.getElementById('ca_file').value='';
+  document.getElementById('ca_upload_progress').classList.remove('show');
+  document.getElementById('createModal').classList.add('show');
+};
+window.closeCreateModal = () => document.getElementById('createModal').classList.remove('show');
+window.createAssignment = async () => {
+  const title=document.getElementById('ca_title').value.trim(), desc=document.getElementById('ca_desc').value.trim();
+  const subject=document.getElementById('ca_subject').value.trim(), code=document.getElementById('ca_code').value.trim();
+  const faculty=document.getElementById('ca_faculty').value.trim(), deadline=document.getElementById('ca_deadline').value;
+  const comment=document.getElementById('ca_comment').value.trim(), fi=document.getElementById('ca_file');
+  const btn=document.getElementById('ca_submit_btn');
+  if(!title||!subject||!code||!faculty||!deadline){showToast('Please fill all required fields','error');return;}
+  btn.disabled=true; btn.textContent='Creating...';
+  try {
+    let fileURL='', docName='';
+    if(fi.files[0]){ docName=fi.files[0].name; fileURL=await uploadFile(fi.files[0],document.getElementById('ca_upload_progress')); }
+    const docRef = await addDoc(collection(db,'assignments'),{title,desc,subjectName:subject,subjectCode:code,facultyName:faculty,deadline,docName,fileURL,comment,published:false,createdBy:CURRENT_USER,semesterId:SEMESTER_ID,createdAt:Timestamp.now()});
+    newAssignmentDocId=docRef.id; closeCreateModal(); document.getElementById('publishPromptModal').classList.add('show');
+  } catch(e){showToast('Error: '+e.message,'error');}
+  btn.disabled=false; btn.textContent='Create Assignment';
+};
+window.closePublishPrompt = async () => { document.getElementById('publishPromptModal').classList.remove('show'); await renderAssignments(); renderDashboard(); };
+window.publishNow   = async () => { if(newAssignmentDocId) await updateDoc(doc(db,'assignments',newAssignmentDocId),{published:true}); closePublishPrompt(); showToast('Assignment published!','success'); };
+window.publishLater = ()=>{ closePublishPrompt(); showToast('Saved as draft.',''); };
+
+// ══ RENDER ASSIGNMENTS ══
+async function renderAssignments() {
+  const container=document.getElementById('assignmentsList');
+  container.innerHTML='<div class="empty-msg">Loading...</div>';
+  try {
+    const snap=await getDocs(query(collection(db,'assignments'),where('createdBy','==',CURRENT_USER),where('semesterId','==',SEMESTER_ID)));
+    const assignments=snap.docs.map(d=>({docId:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    if(!assignments.length){container.innerHTML='<div class="empty-msg" style="padding:40px 0;text-align:center">No assignments yet.</div>';return;}
+    container.innerHTML=assignments.map(a=>{
+      const sp=a.published?`<span class="pill-published">Published</span>`:`<span class="pill-draft">Draft</span>`;
+      const pt=a.published?`<button class="icon-btn" onclick="togglePublish('${a.docId}',false)">🚫</button>`:`<button class="publish-btn" onclick="togglePublish('${a.docId}',true)">Publish</button>`;
+      const fh=a.docName?`<div class="asgn-file">📎 ${escHtml(a.docName)} ${a.fileURL?`<a href="${a.fileURL}" target="_blank" style="font-size:0.75rem;background:var(--primary);color:#fff;padding:3px 10px;border-radius:12px;text-decoration:none;margin-left:6px">⬇ Download</a>`:''}</div>`:'';
+      const ch=a.comment?`<div class="asgn-comment">"${escHtml(a.comment)}"</div>`:'';
+      return `<div class="asgn-card"><div class="asgn-title">${escHtml(a.title)}</div><div class="asgn-desc">${escHtml(a.desc)}</div><div class="asgn-tags"><span class="tag">📚 ${escHtml(a.subjectName)} (${escHtml(a.subjectCode)})</span><span class="tag">👤 ${escHtml(a.facultyName)}</span><span class="tag due">📅 Due: ${a.deadline}</span></div>${fh}${ch}<div class="asgn-footer">${sp} ${pt} <button class="icon-btn red" onclick="deleteAssignment('${a.docId}')">🗑</button></div></div>`;
+    }).join('');
+  } catch(e){container.innerHTML='<div class="empty-msg">Error loading.</div>';console.error(e);}
+}
+window.togglePublish=async(docId,publish)=>{await updateDoc(doc(db,'assignments',docId),{published:publish});renderAssignments();showToast(publish?'Published!':'Unpublished.',publish?'success':'');};
+window.deleteAssignment=async(docId)=>{
+  if(!confirm('Delete this assignment? All related submissions will also be deleted.'))return;
+  try{
+    await deleteDoc(doc(db,'assignments',docId));
+    const ss=await getDocs(query(collection(db,'submissions'),where('assignmentId','==',docId)));
+    for(const d of ss.docs) await deleteDoc(doc(db,'submissions',d.id));
+    renderAssignments();renderDashboard();showToast('Assignment deleted.','');
+  }catch(e){showToast('Error: '+e.message,'error');}
+};
+
+// ══ SUBMISSIONS ══
+let allSubsData = [];
+
+// ── SEARCH — window so onclick works ──
+window.filterSubmissions = () => {
+  const q = document.getElementById('subSearchBox').value.toLowerCase().trim();
+  document.querySelectorAll('#submissionsBody tr').forEach(r => {
+    // Search in student name (col 0) and roll number (col 0 sub-text)
+    r.style.display = (!q || r.textContent.toLowerCase().includes(q)) ? '' : 'none';
+  });
+};
+
+// ── DELETE SUBMISSION — window so onclick works ──
+window.deleteSubmission = async (docId, fileURL) => {
+  // Pre-confirmation popup
+  const ok = confirm(
+    '⚠️ DELETE SUBMISSION\n\n' +
+    'Are you sure you want to permanently delete this student\'s submission?\n\n' +
+    '• The submission record will be removed from the database\n' +
+    '• The uploaded file will be deleted from storage\n' +
+    '• This action CANNOT be undone\n\n' +
+    'Click OK to confirm deletion.'
+  );
+  if (!ok) return;
+  try {
+    await deleteDoc(doc(db, 'submissions', docId));
+    // Delete file from Supabase storage
+    if (fileURL && fileURL.includes(SUPABASE_URL)) {
+      const path = decodeURIComponent(fileURL.replace(`${SUPABASE_URL}/storage/v1/object/public/${SUPABASE_BUCKET}/`, ''));
+      await fetch(`${SUPABASE_URL}/storage/v1/object/${SUPABASE_BUCKET}/${path}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${SUPABASE_ANON}` }
+      });
+    }
+    renderSubmissions();
+    showToast('✅ Submission deleted successfully.', 'success');
+  } catch(e) {
+    showToast('Error deleting: ' + e.message, 'error');
+    console.error(e);
+  }
+};
+
+// ── SUBJECT PROMPT (for Marks Sheet & Print) ──
+let _marksMode = 'excel';
+
+window.openMarksSheetPrompt = (mode) => {
+  _marksMode = mode;
+  const isExcel = (mode === 'excel');
+  document.getElementById('subjectPromptIcon').textContent = isExcel ? '📊' : '🖨';
+  document.getElementById('subjectPromptTitle').textContent = isExcel ? 'Generate Marks Sheet (Excel)' : 'Print Marks Sheet (PDF)';
+  document.getElementById('subjectPromptDesc').textContent  = isExcel
+    ? 'Enter the subject name. Only reviewed submissions for that subject will be included and downloaded as an Excel file.'
+    : 'Enter the subject name. Only reviewed submissions for that subject will be filtered and downloaded as a clean printable PDF.';
+  document.getElementById('subjectPromptConfirmBtn').style.background = isExcel ? 'var(--green)' : '#7c3aed';
+  document.getElementById('subjectPromptInput').value = '';
+  document.getElementById('subjectPromptModal').classList.add('show');
+  setTimeout(() => document.getElementById('subjectPromptInput').focus(), 150);
+};
+
+window.closeSubjectPrompt = () => {
+  document.getElementById('subjectPromptModal').classList.remove('show');
+};
+
+window.confirmSubjectPrompt = () => {
+  const subjectQuery = document.getElementById('subjectPromptInput').value.trim();
+  if (!subjectQuery) { showToast('Please enter a subject name.', 'error'); return; }
+  closeSubjectPrompt();
+  if (_marksMode === 'excel') generateExcelMarksSheet(subjectQuery);
+  else generatePrintPDF(subjectQuery);
+};
+
+// ── EXCEL MARKS SHEET ──
+function generateExcelMarksSheet(subjectQuery) {
+  if (!allSubsData.length) {
+    showToast('No submissions found. Please open the Submissions tab first.', 'error'); return;
+  }
+  const sq = subjectQuery.toLowerCase();
+  const filtered = allSubsData
+    .filter(s => s.reviewed && (
+      (s.subjectName||'').toLowerCase().includes(sq) ||
+      (s.subjectCode||'').toLowerCase().includes(sq)
+    ))
+    .sort((a,b) => {
+      const ra = parseInt((a.studentRoll||'').replace(/\D/g,'')) || 999999;
+      const rb = parseInt((b.studentRoll||'').replace(/\D/g,'')) || 999999;
+      return ra - rb;
+    });
+
+  if (!filtered.length) {
+    showToast(`No reviewed submissions found for subject: "${subjectQuery}"`, 'error'); return;
+  }
+
+  const rows = [['#', 'Roll No.', 'Student Name', 'Faculty Name', 'Subject Name', 'Subject Code', 'Marks', 'Comment / Feedback', 'Submission Date', 'Deadline', 'Status']];
+  filtered.forEach((s, i) => rows.push([
+    i + 1,
+    s.studentRoll || '',
+    s.studentName || '',
+    s.facultyName || '',
+    s.subjectName || '',
+    s.subjectCode || '',
+    s.marks || '',
+    s.feedback || s.facultyComment || '',
+    s.date || '',
+    s.deadline || '',
+    s.onTime ? 'On Time' : 'Late'
+  ]));
+
+  const xmlRows = rows.map(r =>
+    '<Row>' + r.map(cell => `<Cell><Data ss:Type="String">${String(cell||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</Data></Cell>`).join('') + '</Row>'
+  ).join('');
+  const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Marks Sheet"><Table>${xmlRows}</Table></Worksheet></Workbook>`;
+
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `MarksSheet_${subjectQuery.replace(/\s+/g,'_')}_${new Date().toISOString().split('T')[0]}.xls`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`✅ Excel Marks Sheet for "${subjectQuery}" downloaded! (${filtered.length} students)`, 'success');
+}
+
+// ── PRINT PDF MARKS SHEET ──
+function generatePrintPDF(subjectQuery) {
+  if (!allSubsData.length) {
+    showToast('No submissions found. Please open the Submissions tab first.', 'error'); return;
+  }
+  const sq = subjectQuery.toLowerCase();
+  const filtered = allSubsData
+    .filter(s => s.reviewed && (
+      (s.subjectName||'').toLowerCase().includes(sq) ||
+      (s.subjectCode||'').toLowerCase().includes(sq)
+    ))
+    .sort((a,b) => {
+      const ra = parseInt((a.studentRoll||'').replace(/\D/g,'')) || 999999;
+      const rb = parseInt((b.studentRoll||'').replace(/\D/g,'')) || 999999;
+      return ra - rb;
+    });
+
+  if (!filtered.length) {
+    showToast(`No reviewed submissions found for subject: "${subjectQuery}"`, 'error'); return;
+  }
+
+  const tableRows = filtered.map((s,i) => `
+    <tr>
+      <td style="text-align:center;font-weight:600">${i+1}</td>
+      <td style="text-align:center;font-weight:700;color:#1a56db">${escHtml(s.studentRoll||'—')}</td>
+      <td style="font-weight:600">${escHtml(s.studentName||'—')}</td>
+      <td>${escHtml(s.subjectName||'—')} <span style="color:#94a3b8;font-size:10px">(${escHtml(s.subjectCode||'')})</span></td>
+      <td>${escHtml(s.facultyName||'—')}</td>
+      <td style="text-align:center;font-weight:800;font-size:13px;color:${s.marks?'#1a56db':'#94a3b8'}">${escHtml(s.marks||'—')}</td>
+      <td style="font-size:10.5px;color:#374151">${escHtml(s.feedback||s.facultyComment||'—')}</td>
+      <td style="text-align:center;font-size:10px">${escHtml(s.date||'—')}</td>
+      <td style="text-align:center;font-weight:700;color:${s.onTime?'#16a34a':'#dc2626'}">${s.onTime?'✔ On Time':'✘ Late'}</td>
+    </tr>`).join('');
+
+  const printHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Marks Sheet — ${escHtml(subjectQuery)}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; font-size: 11.5px; color: #111; background: #fff; }
+  .no-print { text-align: center; padding: 18px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+  .no-print h2 { font-size: 16px; margin-bottom: 8px; color: #1a56db; }
+  .no-print button { padding: 10px 30px; background: #1a56db; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; margin-right: 8px; }
+  .no-print button.pdf-btn { background: #7c3aed; }
+  .no-print .hint { margin-top: 8px; font-size: 11px; color: #64748b; }
+  .page-content { padding: 10px; }
+  .header { text-align: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2.5px solid #1a56db; }
+  .header .logo-text { font-size: 18px; font-weight: 900; color: #1a56db; letter-spacing: 1px; margin-bottom: 2px; }
+  .header .subject-line { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 3px; }
+  .header .meta { font-size: 10.5px; color: #64748b; }
+  .summary-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .summary-box { background: #f0f6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 18px; font-size: 11px; text-align: center; }
+  .summary-box strong { display: block; font-size: 16px; color: #1a56db; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: #1a56db; }
+  th { color: #fff; padding: 8px 7px; text-align: left; font-size: 10.5px; white-space: nowrap; font-weight: 700; }
+  td { padding: 7px 7px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .footer { margin-top: 14px; text-align: center; font-size: 10px; color: #94a3b8; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+  @media print {
+    .no-print { display: none !important; }
+    .page-content { padding: 0; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="no-print">
+  <h2>📄 Marks Sheet Preview</h2>
+  <button onclick="window.print()">🖨 Print</button>
+  <button class="pdf-btn" onclick="window.print()">💾 Save as PDF</button>
+  <div class="hint">In the print dialog → choose "Save as PDF" to download as PDF file</div>
+</div>
+<div class="page-content">
+  <div class="header">
+    <div class="logo-text">STUDY-LOOP</div>
+    <div class="subject-line">Marks Sheet — ${escHtml(subjectQuery)}</div>
+    <div class="meta">Semester: ${escHtml(SEMESTER_ID)} &nbsp;|&nbsp; Faculty: ${escHtml(CURRENT_USER)} &nbsp;|&nbsp; Generated: ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}</div>
+  </div>
+  <div class="summary-row">
+    <div class="summary-box"><strong>${filtered.length}</strong>Total Students</div>
+    <div class="summary-box"><strong>${filtered.filter(s=>s.onTime).length}</strong>On Time</div>
+    <div class="summary-box"><strong>${filtered.filter(s=>!s.onTime).length}</strong>Late Submissions</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:26px">#</th>
+        <th style="width:58px">Roll No.</th>
+        <th style="min-width:100px">Student Name</th>
+        <th style="min-width:90px">Subject</th>
+        <th style="min-width:80px">Faculty</th>
+        <th style="width:48px;text-align:center">Marks</th>
+        <th style="min-width:100px">Comment</th>
+        <th style="width:68px;text-align:center">Date</th>
+        <th style="width:56px;text-align:center">Status</th>
+      </tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+  <div class="footer">Study-Loop — Academic Management System &nbsp;•&nbsp; This is a computer-generated document.</div>
+</div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=960,height=720,scrollbars=yes');
+  if (!win) { showToast('Popup blocked! Please allow popups for this site.', 'error'); return; }
+  win.document.write(printHTML);
+  win.document.close();
+  showToast(`✅ PDF for "${subjectQuery}" ready — use Print → Save as PDF (${filtered.length} students)`, 'success');
+}
+
+// ── RENDER SUBMISSIONS ──
+async function renderSubmissions() {
+  const tbody = document.getElementById('submissionsBody');
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-gray)">Loading submissions...</td></tr>';
+  document.getElementById('subSearchBox').value = '';
+
+  try {
+    const asgnSnap = await getDocs(query(collection(db,'assignments'), where('createdBy','==',CURRENT_USER), where('semesterId','==',SEMESTER_ID)));
+    const myIds    = asgnSnap.docs.map(d => d.id);
+    const myAsgnMap = {};
+    asgnSnap.docs.forEach(d => myAsgnMap[d.id] = d.data());
+
+    if (!myIds.length) {
+      allSubsData = [];
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-light);padding:28px">No assignments created yet.</td></tr>'; return;
+    }
+
+    const subSnap = await getDocs(query(collection(db,'submissions'), where('semesterId','==',SEMESTER_ID)));
+    const subs    = subSnap.docs.filter(d => myIds.includes(d.data().assignmentId));
+
+    if (!subs.length) {
+      allSubsData = [];
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-light);padding:28px">No student submissions yet.</td></tr>'; return;
+    }
+
+    // Build allSubsData — used by marks sheet & print
+    allSubsData = subs.map(d => {
+      const s    = d.data();
+      const asgn = myAsgnMap[s.assignmentId];
+      const dl   = asgn ? new Date(asgn.deadline) : null;
+      const sd   = new Date(s.date);
+      if (dl) dl.setHours(23,59,59,999);
+      return {
+        ...s,
+        docId:         d.id,
+        deadline:      asgn?.deadline || '',
+        onTime:        dl ? sd <= dl : true,
+        feedback:      s.feedback || '',
+        facultyComment:s.feedback || s.facultyComment || '',
+        marks:         s.marks || ''
+      };
+    });
+
+    // Render rows
+    tbody.innerHTML = subs.map(d => {
+      const s      = d.data();
+      const asgn   = myAsgnMap[s.assignmentId];
+      const dl     = asgn ? new Date(asgn.deadline) : null;
+      const sd     = new Date(s.date);
+      if (dl) dl.setHours(23,59,59,999);
+      const onTime   = dl ? sd <= dl : true;
+      const reviewed = s.reviewed || false;
+      const nameCls  = onTime ? 'name-green' : 'name-red';
+      const statusPill = reviewed
+        ? `<span class="pill reviewed">✔ Reviewed</span>`
+        : `<span class="pill not-reviewed">📤 Submitted</span>`;
+      const dlBtn = s.fileURL
+        ? `<a href="${s.fileURL}" target="_blank" class="dl-btn" title="Download">⬇</a>`
+        : `<span style="color:var(--text-light);font-size:0.8rem">No file</span>`;
+      const deadlineDisplay = asgn ? `<small>${asgn.deadline}</small>` : '<small>—</small>';
+      // Safely encode fileURL for inline attribute
+      const safeURL = (s.fileURL||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+      return `<tr>
+        <td>
+          <span class="${nameCls}">${escHtml(s.studentName||'—')}</span>
+          <br><small style="color:var(--text-light)">${escHtml(s.studentRoll||'')}</small>
+        </td>
+        <td><small>${escHtml(s.studentEmail||'—')}<br>${escHtml(s.studentWA||'—')}</small></td>
+        <td><small><strong>${escHtml(s.subjectName||'—')}</strong> (${escHtml(s.subjectCode||'')})</small></td>
+        <td><small>📎 ${escHtml(s.fileName||'—')}</small> ${dlBtn}</td>
+        <td>${deadlineDisplay}</td>
+        <td><small>${escHtml(s.date||'—')}</small></td>
+        <td>${statusPill}</td>
+        <td style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:10px">
+          <button class="review-btn" onclick="openReviewModal('${d.id}')" ${reviewed?'style="background:var(--green)"':''}>
+            ${reviewed ? '✔ Edit' : '💬 Review'}
+          </button>
+          <button class="del-sub-btn" onclick="deleteSubmission('${d.id}','${safeURL}')" title="Delete this submission">🗑 Del</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--red);padding:20px">Error loading submissions. Check console.</td></tr>';
+    console.error('renderSubmissions error:', e);
+  }
+}
+
+// ══ REVIEW MODAL ══
+let currentSubDocId = null;
+window.openReviewModal = async (subDocId) => {
+  currentSubDocId = subDocId;
+  try {
+    const subDoc = await getDoc(doc(db,'submissions',subDocId));
+    if (!subDoc.exists()) { showToast('Submission not found.','error'); return; }
+    const sub = subDoc.data();
+    document.getElementById('reviewInfo').innerHTML = `
+      <strong>👤 ${escHtml(sub.studentName)} — Roll: ${escHtml(sub.studentRoll||'N/A')}</strong>
+      📋 ${escHtml(sub.assignmentTitle)} &nbsp;•&nbsp; 📚 ${escHtml(sub.subjectName)}
+    `;
+    document.getElementById('rv_marks').value    = sub.marks    || '';
+    document.getElementById('rv_feedback').value = sub.feedback || '';
+    document.getElementById('reviewModal').classList.add('show');
+  } catch(e) { showToast('Error loading submission.','error'); console.error(e); }
+};
+window.closeReviewModal = () => { document.getElementById('reviewModal').classList.remove('show'); currentSubDocId = null; };
+
+window.submitReview = async () => {
+  const marks    = document.getElementById('rv_marks').value.trim();
+  const feedback = document.getElementById('rv_feedback').value.trim();
+  if (!feedback) { showToast('Please write feedback.','error'); return; }
+  try {
+    const subDoc = await getDoc(doc(db,'submissions',currentSubDocId));
+    if (!subDoc.exists()) return;
+    const sub = subDoc.data();
+    const reviewDate = new Date().toISOString().split('T')[0];
+    await updateDoc(doc(db,'submissions',currentSubDocId), { reviewed:true, marks, feedback, reviewDate });
+    // Update/create in reviews collection
+    const existingRev = await getDocs(query(collection(db,'reviews'),
+      where('assignmentId','==',sub.assignmentId), where('studentRoll','==',sub.studentRoll)));
+    const reviewData = {
+      assignmentId:sub.assignmentId, assignmentTitle:sub.assignmentTitle,
+      subjectName:sub.subjectName, subjectCode:sub.subjectCode||'',
+      facultyName:sub.facultyName||CURRENT_USER, facultyAccount:CURRENT_USER,
+      studentAccount:sub.studentAccount, studentName:sub.studentName,
+      studentRoll:sub.studentRoll||'', semesterId:SEMESTER_ID,
+      marks, feedback, date:reviewDate, createdAt:Timestamp.now()
+    };
+    if (!existingRev.empty) await updateDoc(doc(db,'reviews',existingRev.docs[0].id), reviewData);
+    else await addDoc(collection(db,'reviews'), reviewData);
+    closeReviewModal(); renderSubmissions();
+    showToast(`✅ Review saved for ${sub.studentName}!`,'success');
+  } catch(e) { showToast('Error: '+e.message,'error'); console.error(e); }
+};
+
+// ══ ANNOUNCEMENTS ══
+window.openAnnModal  = () => {
+  ['an_faculty','an_subject','an_code','an_docname','an_comment'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('an_file').value=''; document.getElementById('an_upload_progress').classList.remove('show');
+  document.getElementById('annModal').classList.add('show');
+};
+window.closeAnnModal = () => document.getElementById('annModal').classList.remove('show');
+
+window.publishAnnouncement = async () => {
+  const faculty=document.getElementById('an_faculty').value.trim(), subject=document.getElementById('an_subject').value.trim();
+  const code=document.getElementById('an_code').value.trim(), docName=document.getElementById('an_docname').value.trim();
+  const comment=document.getElementById('an_comment').value.trim(), fi=document.getElementById('an_file');
+  const btn=document.getElementById('an_submit_btn');
+  if(!faculty||!subject||!code||!docName||!fi.files[0]){showToast('Please fill all fields and upload a file.','error');return;}
+  btn.disabled=true; btn.textContent='Publishing...';
+  try {
+    const fileName=fi.files[0].name, fileURL=await uploadFile(fi.files[0],document.getElementById('an_upload_progress'));
+    await addDoc(collection(db,'announcements'),{facultyName:faculty,subjectName:subject,subjectCode:code,docName,fileName,fileURL,comment,createdBy:CURRENT_USER,semesterId:SEMESTER_ID,createdAt:Timestamp.now()});
+    closeAnnModal(); renderAnnouncements(); showToast('Announcement published!','success');
+  } catch(e){showToast('Error: '+e.message,'error');}
+  btn.disabled=false; btn.textContent='Publish Announcement or Document';
+};
+
+async function renderAnnouncements() {
+  const container=document.getElementById('announcementsList');
+  container.innerHTML='<div class="empty-msg">Loading...</div>';
+  try {
+    const snap=await getDocs(query(collection(db,'announcements'),where('createdBy','==',CURRENT_USER),where('semesterId','==',SEMESTER_ID)));
+    const anns=snap.docs.map(d=>({docId:d.id,...d.data()})).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    if(!anns.length){container.innerHTML='<div class="empty-msg" style="padding:40px 0;text-align:center">No announcements yet.</div>';return;}
+    container.innerHTML=anns.map(a=>{
+      let ch='';
+      if(a.comment){const linked=escHtml(a.comment).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');ch=`<div class="ann-comment">${linked}</div>`;}
+      const ds=a.createdAt?.seconds?new Date(a.createdAt.seconds*1000).toISOString().split('T')[0]:'';
+      return `<div class="ann-card" style="${a.pinned?'border-left-color:var(--yellow)':''}">
+        ${a.pinned?'<div style="font-size:0.72rem;font-weight:700;color:var(--yellow);margin-bottom:4px;letter-spacing:0.05em">📌 PINNED</div>':''}
+        <div class="ann-title">📄 ${escHtml(a.docName)}</div>
+        <div class="ann-meta">📚 ${escHtml(a.subjectName)} (${escHtml(a.subjectCode)}) &nbsp;•&nbsp; 👤 ${escHtml(a.facultyName)} &nbsp;•&nbsp; 📅 ${ds}</div>
+        <div class="ann-meta" style="margin-bottom:6px">📎 ${escHtml(a.fileName)}
+          ${a.fileURL?`<a href="${a.fileURL}" target="_blank" style="font-size:0.75rem;background:var(--primary);color:#fff;padding:3px 10px;border-radius:12px;text-decoration:none;margin-left:8px;display:inline-block">⬇ Download</a>`:''}
+        </div>
+        ${ch}
+        <div class="ann-footer">
+          <button onclick="togglePinAnn('${a.docId}',${!!a.pinned})" style="background:${a.pinned?'var(--yellow)':'#f1f5f9'};color:${a.pinned?'#fff':'var(--text)'};border:none;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;font-family:inherit">
+            ${a.pinned?'📌 Unpin':'📌 Pin'}
+          </button>
+          <button class="icon-btn red" onclick="deleteAnnouncement('${a.docId}')">🗑 Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e){container.innerHTML='<div class="empty-msg">Error loading.</div>';console.error(e);}
+}
+
+window.deleteAnnouncement=async(docId)=>{if(!confirm('Delete this announcement?'))return;await deleteDoc(doc(db,'announcements',docId));renderAnnouncements();showToast('Deleted.','');};
+window.togglePinAnn=async(docId,currentlyPinned)=>{try{await updateDoc(doc(db,'announcements',docId),{pinned:!currentlyPinned});renderAnnouncements();showToast(currentlyPinned?'Unpinned.':'Pinned to top!','success');}catch(e){showToast('Error: '+e.message,'error');}};
+
+// ══ INIT ══
+renderDashboard();
+</script>
+</body>
+</html>
